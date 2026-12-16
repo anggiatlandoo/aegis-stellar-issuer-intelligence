@@ -10,7 +10,7 @@ Built for **Stellar Hacks: Full Orbit** (DoraHacks, submissions close 29 Dec 202
 
 ![Aegis demo preview](demo.gif)
 
-▶ [Watch the 92-second narrated demo video](demo.mp4) — RISKYDEMO (97/100 HIGH),
+▶ [Watch the 92-second narrated demo video](https://aegisxlm.pages.dev/demo.mp4) — RISKYDEMO (97/100 HIGH),
 SAFEDEMO (12/100 LOW) and mainnet USDC (15/100 LOW), screened live from Horizon data.
 
 Anyone can issue a Stellar asset with a familiar-looking code. The code proves nothing —
