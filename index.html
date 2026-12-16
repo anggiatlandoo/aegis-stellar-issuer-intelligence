@@ -4,37 +4,50 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aegis — Stellar Issuer Threat Intelligence</title>
+<meta name="description" content="Know what a Stellar asset issuer can still do to you, before you trust its asset. Read-only issuer risk screening from public Horizon data.">
+<link rel="icon" href="aegis-logo.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
-  <h1>Aegis — Stellar Issuer Threat Intelligence</h1>
-  <p class="sub">Paste any Stellar asset code and its issuer account. The screener reads
-  public on-chain data from Horizon and explains — in plain language — what the issuer
-  can still do to holders, how concentrated the supply is, and whether the issuer
-  identifies itself. Every finding links to its on-chain evidence.</p>
-
-  <form id="form">
-    <label>Network
-      <select id="network">
-        <option value="testnet">Testnet</option>
-        <option value="mainnet">Mainnet</option>
-      </select>
-    </label>
-    <label>Asset code
-      <input id="code" required maxlength="12" placeholder="e.g. RISKYDEMO" autocomplete="off">
-    </label>
-    <label>Issuer account (G…)
-      <input id="issuer" required pattern="G[A-Z2-7]{55}" placeholder="G..." autocomplete="off" spellcheck="false">
-    </label>
-    <button type="submit" id="go">Screen this asset</button>
-  </form>
-
-  <div class="demos">
-    <span>Try the built-in testnet demos:</span>
-    <button type="button" data-demo="risky">RISKYDEMO (revocable + clawback)</button>
-    <button type="button" data-demo="safe">SAFEDEMO (immutable)</button>
+<header class="hero">
+  <canvas id="sphere" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <p class="eyebrow"><span class="dot"></span> Stellar Issuer Threat Intelligence</p>
+    <h1>Aegis</h1>
+    <p class="motto">Know what an issuer can still do to you,<br>before you trust its asset.</p>
+    <p class="sub">Anyone can issue a Stellar asset with a familiar-looking code. The code proves
+    nothing — what matters is the issuer. Paste an asset code and its issuer account:
+    Aegis reads public on-chain data from Horizon and explains, in plain language, what
+    powers the issuer kept over holders, how concentrated the supply is, and whether the
+    issuer identifies itself. Every finding links to its on-chain evidence.</p>
   </div>
+</header>
+
+<main>
+  <section class="card" aria-label="Screen an asset">
+    <form id="form">
+      <label>Network
+        <select id="network">
+          <option value="testnet">Testnet</option>
+          <option value="mainnet">Mainnet</option>
+        </select>
+      </label>
+      <label>Asset code
+        <input id="code" required maxlength="12" placeholder="e.g. RISKYDEMO" autocomplete="off">
+      </label>
+      <label class="wide">Issuer account (G…)
+        <input id="issuer" required pattern="G[A-Z2-7]{55}" placeholder="G..." autocomplete="off" spellcheck="false">
+      </label>
+      <button type="submit" id="go">Screen this asset</button>
+    </form>
+
+    <div class="demos">
+      <span>Try a live example:</span>
+      <button type="button" data-demo="risky">RISKYDEMO · testnet</button>
+      <button type="button" data-demo="safe">SAFEDEMO · testnet</button>
+      <button type="button" data-demo="usdc">USDC · mainnet</button>
+    </div>
+  </section>
 
   <div id="status" role="status"></div>
   <section id="result" hidden></section>
@@ -44,7 +57,8 @@
     heuristics. It is not investment advice, not an audit, and not a guarantee of safety.
     A clean report does not mean an asset is safe; a flagged asset is not proof of fraud.
     Always verify the issuer through official channels before trusting any asset.</p>
-    <p>Data: Stellar Horizon public API. No keys are requested or stored; the screener is read-only.</p>
+    <p>Data: Stellar Horizon public API. No keys are requested or stored; the screener is read-only.
+    Open source (MIT) — <a href="https://github.com/anggiatlandoo/aegis-stellar-issuer-intelligence" target="_blank" rel="noopener">github.com/anggiatlandoo/aegis-stellar-issuer-intelligence</a></p>
   </footer>
 </main>
 <script src="demo-data.js"></script>
