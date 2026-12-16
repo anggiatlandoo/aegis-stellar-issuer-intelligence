@@ -198,7 +198,7 @@ if (typeof document !== 'undefined') {
     btn.addEventListener('click', () => {
       const d = window.DEMO_ASSETS && window.DEMO_ASSETS[btn.dataset.demo];
       if (!d) return;
-      $('network').value = 'testnet';
+      $('network').value = d.network || 'testnet';
       $('code').value = d.code;
       $('issuer').value = d.issuer;
       $('form').requestSubmit();
@@ -215,11 +215,20 @@ if (typeof document !== 'undefined') {
     try {
       const { result } = await screen(network, code, issuer);
       const s = result.stats;
+      const CIRC = 2 * Math.PI * 62; // dial r=62 in a 148 viewBox
       $('result').innerHTML = `
         <div class="score">
-          <div class="num band-${result.band}">${result.score}</div>
-          <div><strong>Risk score for ${esc(code)} on ${esc(network)}: ${result.band.toUpperCase()}</strong><br>
-          <small>0 = no red flags found by these checks, 100 = severe. Issuer <code>${esc(issuer)}</code></small></div>
+          <div class="dial" role="img" aria-label="Risk score ${result.score} out of 100, ${result.band}">
+            <svg viewBox="0 0 148 148" aria-hidden="true">
+              <circle class="track" cx="74" cy="74" r="62"></circle>
+              <circle class="arc band-${result.band}" id="dialArc" cx="74" cy="74" r="62"
+                stroke-dasharray="${CIRC.toFixed(1)}" stroke-dashoffset="${CIRC.toFixed(1)}"></circle>
+            </svg>
+            <div class="center"><span class="num band-${result.band}" id="dialNum">0</span><span class="of">/ 100</span></div>
+          </div>
+          <div><h2>${esc(code)} on ${esc(network)}: <span class="band-${result.band}">${result.band.toUpperCase()} RISK</span></h2>
+          <p>0 = no red flags found by these checks, 100 = severe.<br>
+          Issuer <code>${esc(issuer)}</code></p></div>
         </div>
         ${s.supply !== undefined ? `<table>
           <tr><th>Total supply</th><td>${s.supply.toLocaleString()}</td></tr>
@@ -228,15 +237,101 @@ if (typeof document !== 'undefined') {
           <tr><th>Issuer flags</th><td>${Object.entries(s.flags).filter(([, v]) => v).map(([k]) => k).join(', ') || 'none set'}</td></tr>
           <tr><th>Home domain</th><td>${esc(s.homeDomain || '— none declared —')}</td></tr>
         </table>` : ''}
-        ${result.findings.map(f => `
-          <div class="finding ${f.level}">
+        ${result.findings.map((f, i) => `
+          <div class="finding ${f.level}" style="animation-delay:${(i * 0.09).toFixed(2)}s">
             <h3>${f.level === 'bad' ? '🚩' : f.level === 'warn' ? '⚠️' : '✅'} ${esc(f.title)} <small>(${f.points > 0 ? '+' : ''}${f.points} pts)</small></h3>
             <p>${linkify(f.detail)}</p>
           </div>`).join('')}`;
       $('result').hidden = false;
+      animateDial(result.score, CIRC);
       $('status').textContent = '';
     } catch (err) {
       $('status').textContent = 'Could not complete the screening: ' + err.message;
     }
   });
+
+  /* Animated score dial: sweep + count-up, like the demo video. */
+  function animateDial(score, circ) {
+    const num = $('dialNum'), arc = $('dialArc');
+    if (!num || !arc) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finish = () => {
+      num.textContent = score;
+      arc.style.strokeDashoffset = (circ * (1 - score / 100)).toFixed(1);
+    };
+    if (reduced || score === 0) { finish(); return; }
+    const t0 = performance.now(), dur = 1150;
+    (function frame(t) {
+      const p = Math.min(1, (t - t0) / dur);
+      const e = 1 - Math.pow(1 - p, 3); // ease-out cubic
+      num.textContent = Math.round(score * e);
+      arc.style.strokeDashoffset = (circ * (1 - (score * e) / 100)).toFixed(1);
+      if (p < 1) requestAnimationFrame(frame); else finish();
+    })(t0);
+  }
+
+  /* Particle sphere hero accent. Deliberately STATIC in place: slow rotation
+     around its own center only — no parallax, no pointer/touch/scroll input.
+     Lightweight for low-end phones: ~220 points, DPR capped, pauses when the
+     tab is hidden, single still frame under prefers-reduced-motion. */
+  (function particleSphere() {
+    const canvas = $('sphere');
+    if (!canvas || !canvas.getContext) return;
+    const ctx = canvas.getContext('2d');
+    const N = 220, GOLDEN = Math.PI * (3 - Math.sqrt(5));
+    const pts = [];
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y));
+      const th = GOLDEN * i;
+      pts.push({ x: Math.cos(th) * r, y, z: Math.sin(th) * r });
+    }
+    let size = 0, raf = null, angle = 0.6;
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      size = canvas.clientWidth;
+      canvas.width = Math.round(size * dpr);
+      canvas.height = Math.round(size * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function draw() {
+      const c = size / 2, R = size * 0.44;
+      const cosA = Math.cos(angle), sinA = Math.sin(angle);
+      const tilt = 0.42, cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+      ctx.clearRect(0, 0, size, size);
+      for (const p of pts) {
+        const x = p.x * cosA + p.z * sinA;
+        const z0 = -p.x * sinA + p.z * cosA;
+        const y = p.y * cosT - z0 * sinT;
+        const z = p.y * sinT + z0 * cosT;
+        const depth = (z + 1) / 2; // 0 back, 1 front
+        const px = c + x * R, py = c + y * R;
+        const rad = 0.7 + depth * 1.9;
+        ctx.beginPath();
+        ctx.arc(px, py, rad, 0, 6.2832);
+        ctx.fillStyle = depth > 0.72
+          ? `rgba(190, 230, 255, ${(0.35 + depth * 0.6).toFixed(3)})`
+          : `rgba(56, 189, 248, ${(0.10 + depth * 0.45).toFixed(3)})`;
+        ctx.fill();
+      }
+    }
+    function loop() {
+      angle += 0.0016; // one full turn ≈ 65 s: alive, never distracting
+      draw();
+      raf = requestAnimationFrame(loop);
+    }
+    function start() { if (raf === null && !document.hidden) raf = requestAnimationFrame(loop); }
+    function stop() { if (raf !== null) { cancelAnimationFrame(raf); raf = null; } }
+    resize();
+    draw();
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      start();
+      document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+      let rt;
+      window.addEventListener('resize', () => {
+        clearTimeout(rt);
+        rt = setTimeout(() => { resize(); draw(); }, 200);
+      }, { passive: true });
+    }
+  })();
 }
