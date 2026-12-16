@@ -1,114 +1,748 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aegis | Stellar Issuer Threat Intelligence</title>
-<meta name="description" content="Know what a Stellar asset issuer can still do to you, before you trust its asset. Read-only issuer risk screening from public Horizon data.">
-<link rel="icon" href="aegis-logo.png">
-<link rel="stylesheet" href="style.css">
-<script>try{var t=localStorage.getItem('aegis-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis | Stellar Issuer Threat Intelligence</title>
+  <meta name="description" content="Know what a Stellar asset issuer can still do to you, before you trust its asset. Read-only issuer risk screening from public Horizon data.">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" href="aegis-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Apply saved theme immediately before first paint to prevent flash
+    (function () {
+      try {
+        var saved = localStorage.getItem('aegis-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
-<header class="hero">
-  <canvas id="sphere" aria-hidden="true"></canvas>
-  <div class="hero-inner">
-    <button id="theme-toggle" type="button" aria-label="Switch to light mode" title="Light / dark">
-      <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-      <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-    </button>
-    <p class="eyebrow"><span class="dot"></span> Stellar Issuer Threat Intelligence</p>
-    <h1>Aegis</h1>
-    <p class="motto">Know what an issuer can still do to you,<br>before you trust its asset.</p>
-    <p class="sub">Anyone can issue a Stellar asset with a familiar looking code. The code proves
-    nothing. What matters is the issuer. Paste an asset code and its issuer account.
-    Aegis reads public data from Horizon and explains, in plain language, what
-    powers the issuer kept over holders, how concentrated the supply is, and whether the
-    issuer identifies itself. Every finding links to its evidence on Stellar.</p>
-  </div>
-</header>
+  <a class="skip" href="#main">Skip to content</a>
 
-<main>
-  <section class="card" aria-label="Screen an asset">
-    <p class="no-wallet"><strong>No wallet connection. No signatures.</strong> Read-only public data.</p>
-    <form id="form">
-      <label>Network
-        <select id="network">
-          <option value="testnet">Testnet</option>
-          <option value="mainnet">Mainnet</option>
-        </select>
-      </label>
-      <label>Asset code
-        <input id="code" required maxlength="12" placeholder="e.g. RISKYDEMO" autocomplete="off">
-      </label>
-      <label class="wide">Issuer account (G…)
-        <input id="issuer" required pattern="G[A-Z2-7]{55}" placeholder="G..." autocomplete="off" spellcheck="false">
-      </label>
-      <button type="submit" id="go">Screen this asset</button>
-    </form>
+  <!-- Hidden legacy canvas hook for app.js compatibility -->
+  <canvas id="sphere" aria-hidden="true" width="720" height="720" style="display:none;"></canvas>
 
-    <div class="demos">
-      <span>Try a live example:</span>
-      <button type="button" data-demo="risky">RISKYDEMO · testnet</button>
-      <button type="button" data-demo="safe">SAFEDEMO · testnet</button>
-      <button type="button" data-demo="usdc">USDC · mainnet</button>
+  <!-- Top Sticky Navigation -->
+  <header class="topbar" id="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#">
+        <img src="aegis-logo-galaxy.jpg" onerror="this.src='aegis-logo.png'" alt="Aegis Shield Logo" class="brand-logo" width="34" height="34">
+        <div class="brand-text">
+          <span class="brand-name">AEGIS</span>
+          <span class="brand-sub">STELLAR INTEL</span>
+        </div>
+      </a>
+
+      <nav class="nav-pills" aria-label="Main Navigation">
+        <a href="#screener" class="active">Screener</a>
+        <a href="#vectors">Threat Vectors</a>
+        <a href="#pipeline">How It Works</a>
+        <a href="#benchmark">Live Proof</a>
+        <a href="#attestations">Soroban Registry</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <span class="net-indicator" title="Public Horizon Read-Only">
+          <span class="pulse-dot"></span>Horizon API
+        </span>
+        <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle dark or light theme" title="Switch Dark / Light Theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+          </svg>
+        </button>
+        <a class="btn-outline-sm" href="https://github.com/anggiatlandoo/aegis-stellar-issuer-intelligence" target="_blank" rel="noopener">
+          GitHub <span>↗</span>
+        </a>
+      </div>
     </div>
-  </section>
+  </header>
 
-  <div id="status" role="status"></div>
-  <section id="result" hidden></section>
+  <main id="main" tabindex="-1">
+    <!-- Hero Section with Smooth Rotating Spiral Particle Canvas -->
+    <section class="hero-zone" id="screener">
+      <canvas id="aegis-particles" aria-hidden="true"></canvas>
+      <div class="hero-glow" aria-hidden="true"></div>
 
-  <section class="card video-card" aria-label="Demo video">
-    <h2>Watch the 103-second demo</h2>
-    <p>RISKYDEMO (97/100 HIGH), SAFEDEMO (12/100 LOW) and mainnet USDC (15/100 LOW),
-    screened live from Horizon data, with narration.</p>
-    <video controls preload="none" poster="aegis-logo.png" playsinline src="demo.mp4"></video>
-  </section>
+      <div class="wrap hero-layout">
+        <!-- Left: Headline + Interactive Horizon Screener -->
+        <div class="hero-left">
+          <div class="status-pill">
+            <span class="pill-badge">READ-ONLY</span>
+            <span>No wallet connection · No signatures · Public Horizon data</span>
+          </div>
 
-  <section class="card attest-card" aria-label="On-chain attestation registry">
-    <h2>On-chain attestation registry <span class="attest-tag">Soroban · Rust</span></h2>
-    <p>Screening results can be anchored in the Aegis attestation registry on Stellar,
-    a Soroban smart contract written in Rust. It records who claimed which score for
-    which asset and issuer, and when. Anyone can read it back and verify. It proves
-    the claim and its timestamp, not the truth of the claim. The screening itself
-    stays transparent above.</p>
-    <ul class="attest-list">
-      <li><a class="attest-row" href="https://stellar.expert/explorer/testnet/contract/CBC5YQ5W5ICJIRJTOXO56XVWI76OQNQMFDFXBVEU6PLIVPVCDKDXHDEC" target="_blank" rel="noopener">
-        <span class="attest-name">Registry contract</span>
-        <span class="attest-score">Testnet</span></a>
-      <span class="attest-id">CBC5YQ5W…DXHDEC</span></li>
-      <li><a class="attest-row" href="https://stellar.expert/explorer/testnet/tx/10e3d46840bc92da39b2645eb99005a038f627886d3fce76fad242eb07c86a04" target="_blank" rel="noopener">
-        <span class="attest-name">RISKYDEMO</span>
-        <span class="attest-score bad">97/100 HIGH</span></a></li>
-      <li><a class="attest-row" href="https://stellar.expert/explorer/testnet/tx/88bbe101b72d8227540d15587e27ce28d34ef49a1bad462a5472c812ab877f0d" target="_blank" rel="noopener">
-        <span class="attest-name">SAFEDEMO</span>
-        <span class="attest-score ok">12/100 LOW</span></a></li>
-      <li><a class="attest-row" href="https://stellar.expert/explorer/testnet/tx/769e3f4624851bc28be08cf450227c9eba7aaa78ba30809214278bf67f35c154" target="_blank" rel="noopener">
-        <span class="attest-name">USDC</span>
-        <span class="attest-score ok">15/100 LOW</span></a>
-      <span class="attest-note">Mainnet asset, recorded in this testnet registry.</span></li>
-    </ul>
-  </section>
+          <h1>Know what an issuer can still do <span class="text-gradient">before you trust.</span></h1>
 
-  <footer>
-    <p><strong>Disclaimer:</strong> This tool surfaces public on-chain facts and simple
-    heuristics. It is not investment advice, not an audit, and not a guarantee of safety.
-    A clean report does not mean an asset is safe; a flagged asset is not proof of fraud.
-    Always verify the issuer through official channels before trusting any asset.</p>
-    <p>Data: Stellar Horizon public API. No keys are requested or stored. The screener is read only.
-    Open source under the MIT license: <a href="https://github.com/anggiatlandoo/aegis-stellar-issuer-intelligence" target="_blank" rel="noopener">github.com/anggiatlandoo/aegis-stellar-issuer-intelligence</a></p>
+          <p class="hero-desc">
+            Anyone can issue a Stellar asset with a familiar code. The ticker proves nothing—what matters is the <strong>issuer account</strong>. Inspect clawback authority, freeze flags, holder concentration, and <code>stellar.toml</code> identity with verifiable on-chain evidence.
+          </p>
+
+          <!-- Interactive Screener Console (100% compatible with app.js) -->
+          <div class="console-card" aria-label="Screen an asset">
+            <div class="console-header">
+              <div class="console-title">
+                <span class="console-dot"></span>
+                <span>ISSUER THREAT SCREENER</span>
+              </div>
+              <span class="console-meta">TESTNET &amp; MAINNET</span>
+            </div>
+
+            <form id="form">
+              <label>
+                <span>Network</span>
+                <select id="network">
+                  <option value="testnet">Testnet</option>
+                  <option value="mainnet">Mainnet</option>
+                </select>
+              </label>
+              <label>
+                <span>Asset Code</span>
+                <input id="code" required maxlength="12" placeholder="e.g. RISKYDEMO" autocomplete="off">
+              </label>
+              <label class="wide">
+                <span>Issuer Account (G…)</span>
+                <input id="issuer" required pattern="G[A-Z2-7]{55}" placeholder="G..." autocomplete="off" spellcheck="false">
+              </label>
+              <button type="submit" id="go" class="btn-primary wide">
+                Screen this asset <span aria-hidden="true">→</span>
+              </button>
+            </form>
+
+            <div class="preset-bar">
+              <span class="preset-label">Live examples:</span>
+              <button type="button" class="preset-chip" data-demo="risky">RISKYDEMO · testnet</button>
+              <button type="button" class="preset-chip" data-demo="safe">SAFEDEMO · testnet</button>
+              <button type="button" class="preset-chip" data-demo="usdc">USDC · mainnet</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Aegis Brand Emblem + Telemetry Dossier Preview -->
+        <div class="hero-right">
+          <div class="dossier-card state-high" id="dossier-card" aria-live="polite">
+            <div class="dossier-top">
+              <div class="dossier-brand">
+                <img src="aegis-logo-galaxy.jpg" onerror="this.src='aegis-logo.png'" alt="Aegis Emblem" class="dossier-emblem">
+                <div>
+                  <span class="mono-xs">AUDIT DOSSIER PREVIEW</span>
+                  <strong id="ds-title">RISKYDEMO · Testnet</strong>
+                </div>
+              </div>
+              <div class="dossier-tabs" role="group" aria-label="Preview sample asset">
+                <button type="button" class="d-tab active" data-dossier="risky">RISKY</button>
+                <button type="button" class="d-tab" data-dossier="safe">SAFE</button>
+                <button type="button" class="d-tab" data-dossier="usdc">USDC</button>
+              </div>
+            </div>
+
+            <!-- Score Gauge & Verdict -->
+            <div class="dossier-score-row">
+              <div class="gauge-box">
+                <svg viewBox="0 0 120 120" class="gauge-svg">
+                  <circle cx="60" cy="60" r="50" class="gauge-bg"></circle>
+                  <circle cx="60" cy="60" r="50" class="gauge-fill" id="ds-arc" stroke-dasharray="314.16" stroke-dashoffset="9.4"></circle>
+                </svg>
+                <div class="gauge-center">
+                  <span class="gauge-num" id="ds-score">97</span>
+                  <span class="gauge-max">/ 100</span>
+                </div>
+              </div>
+
+              <div class="dossier-verdict">
+                <span class="risk-badge high" id="ds-badge">HIGH RISK</span>
+                <h3 id="ds-headline">Clawback &amp; freeze enabled</h3>
+                <p id="ds-summary">Issuer retains unilateral burn and freeze powers with ~100% supply held in 1 account.</p>
+              </div>
+            </div>
+
+            <!-- 4-Row Telemetry Breakdown -->
+            <div class="telemetry-list" id="ds-rows">
+              <div class="t-item danger">
+                <span class="t-key">AUTH_CLAWBACK_ENABLED</span>
+                <span class="t-val">+30 pts · Active</span>
+              </div>
+              <div class="t-item danger">
+                <span class="t-key">AUTH_REVOCABLE (Freeze)</span>
+                <span class="t-val">+20 pts · Active</span>
+              </div>
+              <div class="t-item danger">
+                <span class="t-key">Top-1 Holder Share</span>
+                <span class="t-val">~100% · 3 trustlines</span>
+              </div>
+              <div class="t-item warn">
+                <span class="t-key">stellar.toml Verification</span>
+                <span class="t-val">No home domain</span>
+              </div>
+            </div>
+
+            <!-- Soroban Proof Footer inside Dossier -->
+            <a class="dossier-proof" id="ds-proof" href="https://stellar.expert/explorer/testnet/tx/10e3d46840bc92da39b2645eb99005a038f627886d3fce76fad242eb07c86a04" target="_blank" rel="noopener">
+              <div class="proof-left">
+                <span class="proof-dot"></span>
+                <span>Soroban Attestation: <code id="ds-hash">10e3d46840…</code></span>
+              </div>
+              <span class="proof-link">Verify on Explorer ↗</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full-Width Dynamic Output Area for app.js -->
+      <div class="wrap results-zone">
+        <div id="status" role="status"></div>
+        <section id="result" hidden aria-live="polite"></section>
+      </div>
+    </section>
+
+    <!-- On-Chain Attestation Ribbon -->
+    <div class="proof-ribbon" aria-label="Verified Soroban Attestations">
+      <div class="wrap ribbon-inner">
+        <span class="ribbon-tag">ON-CHAIN EVIDENCE</span>
+        <div class="ribbon-items">
+          <a href="https://stellar.expert/explorer/testnet/tx/10e3d46840bc92da39b2645eb99005a038f627886d3fce76fad242eb07c86a04" target="_blank" rel="noopener" class="r-chip bad">
+            <span>RISKYDEMO</span> <strong>97/100 HIGH</strong> <code>10e3d4… ↗</code>
+          </a>
+          <a href="https://stellar.expert/explorer/testnet/tx/88bbe101b72d8227540d15587e27ce28d34ef49a1bad462a5472c812ab877f0d" target="_blank" rel="noopener" class="r-chip ok">
+            <span>SAFEDEMO</span> <strong>12/100 LOW</strong> <code>88bbe1… ↗</code>
+          </a>
+          <a href="https://stellar.expert/explorer/testnet/tx/769e3f4624851bc28be08cf450227c9eba7aaa78ba30809214278bf67f35c154" target="_blank" rel="noopener" class="r-chip ok">
+            <span>USDC (Mainnet)</span> <strong>15/100 LOW</strong> <code>769e3f… ↗</code>
+          </a>
+          <a href="https://stellar.expert/explorer/testnet/contract/CBC5YQ5W5ICJIRJTOXO56XVWI76OQNQMFDFXBVEU6PLIVPVCDKDXHDEC" target="_blank" rel="noopener" class="r-chip neutral">
+            <span>Soroban Registry</span> <code>CBC5YQ…HDEC ↗</code>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4-Pillar Key Metrics -->
+    <section class="wrap metrics-sec">
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <span class="metric-num">04</span>
+          <span class="metric-label">On-Chain Risk Vectors</span>
+          <p>Flags, concentration, domain TOML, and ledger activity.</p>
+        </div>
+        <div class="metric-box">
+          <span class="metric-num">0–100</span>
+          <span class="metric-label">Deterministic Risk Score</span>
+          <p>Transparent per-finding point breakdown in plain language.</p>
+        </div>
+        <div class="metric-box">
+          <span class="metric-num">00</span>
+          <span class="metric-label">Wallet Signatures Needed</span>
+          <p>100% read-only queries against public Horizon nodes.</p>
+        </div>
+        <div class="metric-box">
+          <span class="metric-num">4 / 4</span>
+          <span class="metric-label">Soroban Contract Tests</span>
+          <p>Rust attestation registry deployed on Stellar testnet.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Threat Vectors (2x2 Bento Grid) -->
+    <section class="wrap" id="vectors">
+      <div class="section-head">
+        <div>
+          <span class="sec-kicker">THREAT INTELLIGENCE</span>
+          <h2>Four vectors every holder should inspect.</h2>
+        </div>
+        <p>A familiar asset code like USDC or XLM offers zero protection on Stellar. Aegis inspects the underlying issuer account controls directly.</p>
+      </div>
+
+      <div class="bento-grid">
+        <article class="bento-card">
+          <div class="bento-top">
+            <span class="bento-idx">01 · AUTHORITY FLAGS</span>
+            <span class="bento-badge bad">HIGH IMPACT</span>
+          </div>
+          <h3>Clawback &amp; Freeze Powers</h3>
+          <p>Detects <code>AUTH_CLAWBACK_ENABLED</code> (issuer can burn your balance), <code>AUTH_REVOCABLE</code> (freeze trustline), and unlocked flags lacking <code>AUTH_IMMUTABLE</code>.</p>
+        </article>
+
+        <article class="bento-card">
+          <div class="bento-top">
+            <span class="bento-idx">02 · SUPPLY DISTRIBUTION</span>
+            <span class="bento-badge warn">CONCENTRATION</span>
+          </div>
+          <h3>Top-1 &amp; Top-5 Holder Share</h3>
+          <p>Measures total supply, trustline count, and single-wallet dominance across holders—flagging tokens where one account controls nearly 100% of supply.</p>
+        </article>
+
+        <article class="bento-card">
+          <div class="bento-top">
+            <span class="bento-idx">03 · ISSUER IDENTITY</span>
+            <span class="bento-badge ok">VERIFICATION</span>
+          </div>
+          <h3>Home Domain &amp; <code>stellar.toml</code></h3>
+          <p>Checks whether the issuer declares an official home domain and verifies that <code>https://&lt;domain&gt;/.well-known/stellar.toml</code> is live and reachable.</p>
+        </article>
+
+        <article class="bento-card">
+          <div class="bento-top">
+            <span class="bento-idx">04 · LEDGER TELEMETRY</span>
+            <span class="bento-badge neutral">ACTIVITY</span>
+          </div>
+          <h3>Issuer Recency &amp; Idle Window</h3>
+          <p>Inspects the issuer account's latest ledger transactions to surface dormant issuers or freshly funded accounts created minutes before distribution.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- How It Works (3-Step Horizontal Pipeline) -->
+    <section class="band-alt" id="pipeline">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="sec-kicker">ARCHITECTURE</span>
+            <h2>From Horizon RPC to verifiable proof.</h2>
+          </div>
+          <p>Pure client-side screening separated from DOM rendering, paired with an optional Soroban attestation contract.</p>
+        </div>
+
+        <div class="pipeline-grid">
+          <div class="pipe-step">
+            <div class="pipe-num">STEP 01</div>
+            <h3>Query Public Horizon</h3>
+            <p>Fetches <code>/assets</code>, <code>/accounts/{issuer}</code>, holder trustlines, and recent transactions in parallel—zero API keys or wallet prompts.</p>
+            <div class="pipe-code">GET horizon.stellar.org/accounts/{G…}</div>
+          </div>
+
+          <div class="pipe-step">
+            <div class="pipe-num">STEP 02</div>
+            <h3>Run Pure <code>analyze()</code> Scorer</h3>
+            <p>Evaluates flag combinations, concentration thresholds, and <code>stellar.toml</code> reachability into a deterministic 0–100 risk score.</p>
+            <div class="pipe-code">analyze(asset, issuer) → { score, band, findings }</div>
+          </div>
+
+          <div class="pipe-step">
+            <div class="pipe-num">STEP 03</div>
+            <h3>Anchor on Soroban</h3>
+            <p>Screening claims and ledger timestamps can be recorded permanently in the Rust-based Aegis attestation registry on Stellar.</p>
+            <div class="pipe-code">record_attestation(asset, issuer, score)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Side-by-Side Testnet Benchmark (RISKYDEMO vs SAFEDEMO) -->
+    <section class="wrap" id="benchmark">
+      <div class="section-head">
+        <div>
+          <span class="sec-kicker">TESTNET BENCHMARK</span>
+          <h2>Disposable testnet proofs on-chain.</h2>
+        </div>
+        <p>Two testnet assets issued via Friendbot so anyone can verify how Aegis distinguishes predatory flags from immutable configurations.</p>
+      </div>
+
+      <div class="compare-grid">
+        <div class="compare-card bad">
+          <div class="compare-header">
+            <div>
+              <span class="mono-xs">TESTNET DEMO ASSET</span>
+              <h3>RISKYDEMO</h3>
+            </div>
+            <span class="risk-badge high">97 / 100 HIGH</span>
+          </div>
+          <div class="score-bar"><div class="score-fill bad" style="width: 97%;"></div></div>
+          <ul class="compare-specs">
+            <li><span>Issuer</span><code>GAALJZ…QC7Z</code></li>
+            <li><span>Flags</span><strong class="txt-bad">Revocable + Clawback</strong></li>
+            <li><span>Concentration</span><strong class="txt-bad">~100% in 1 account</strong></li>
+            <li><span>Home Domain</span><span>None declared</span></li>
+          </ul>
+          <a href="https://stellar.expert/explorer/testnet/tx/10e3d46840bc92da39b2645eb99005a038f627886d3fce76fad242eb07c86a04" target="_blank" rel="noopener" class="compare-link">
+            View Soroban Attestation Tx <code>10e3d468… ↗</code>
+          </a>
+        </div>
+
+        <div class="compare-card ok">
+          <div class="compare-header">
+            <div>
+              <span class="mono-xs">TESTNET DEMO ASSET</span>
+              <h3>SAFEDEMO</h3>
+            </div>
+            <span class="risk-badge low">12 / 100 LOW</span>
+          </div>
+          <div class="score-bar"><div class="score-fill ok" style="width: 12%;"></div></div>
+          <ul class="compare-specs">
+            <li><span>Issuer</span><code>GBDTKT…OC3ZF</code></li>
+            <li><span>Flags</span><strong class="txt-ok">AUTH_IMMUTABLE Locked</strong></li>
+            <li><span>Concentration</span><strong class="txt-ok">Distributed across holders</strong></li>
+            <li><span>Home Domain</span><span>Testnet demo (no domain)</span></li>
+          </ul>
+          <a href="https://stellar.expert/explorer/testnet/tx/88bbe101b72d8227540d15587e27ce28d34ef49a1bad462a5472c812ab877f0d" target="_blank" rel="noopener" class="compare-link">
+            View Soroban Attestation Tx <code>88bbe101… ↗</code>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Video Walkthrough + Soroban Registry -->
+    <section class="band-alt" id="attestations">
+      <div class="wrap split-grid">
+        <div class="media-panel">
+          <div class="panel-bar">
+            <span>103-SECOND NARRATED WALKTHROUGH</span>
+            <code>demo.mp4</code>
+          </div>
+          <video controls preload="none" poster="aegis-logo-galaxy.jpg" playsinline src="demo.mp4"></video>
+        </div>
+
+        <div class="registry-panel">
+          <span class="sec-kicker">SOROBAN · RUST SMART CONTRACT</span>
+          <h2>On-chain attestation registry.</h2>
+          <p>
+            Screening results can be anchored in the Aegis attestation registry on Stellar—recording who claimed which score for which asset and issuer, and at what ledger timestamp.
+          </p>
+
+          <div class="registry-list">
+            <a class="reg-row" href="https://stellar.expert/explorer/testnet/contract/CBC5YQ5W5ICJIRJTOXO56XVWI76OQNQMFDFXBVEU6PLIVPVCDKDXHDEC" target="_blank" rel="noopener">
+              <div>
+                <strong>Registry Contract (Testnet)</strong>
+                <code>CBC5YQ5W5ICJIRJTOXO56XVWI76OQNQMFDFXBVEU6PLIVPVCDKDXHDEC</code>
+              </div>
+              <span class="pill-ok">Contract ↗</span>
+            </a>
+
+            <a class="reg-row" href="https://stellar.expert/explorer/testnet/tx/10e3d46840bc92da39b2645eb99005a038f627886d3fce76fad242eb07c86a04" target="_blank" rel="noopener">
+              <div>
+                <strong>RISKYDEMO Attestation</strong>
+                <code>10e3d46840bc92da39b2645eb99005a038f627886d3fce76fad242eb07c86a04</code>
+              </div>
+              <span class="pill-bad">97/100 HIGH ↗</span>
+            </a>
+
+            <a class="reg-row" href="https://stellar.expert/explorer/testnet/tx/88bbe101b72d8227540d15587e27ce28d34ef49a1bad462a5472c812ab877f0d" target="_blank" rel="noopener">
+              <div>
+                <strong>SAFEDEMO Attestation</strong>
+                <code>88bbe101b72d8227540d15587e27ce28d34ef49a1bad462a5472c812ab877f0d</code>
+              </div>
+              <span class="pill-ok">12/100 LOW ↗</span>
+            </a>
+
+            <a class="reg-row" href="https://stellar.expert/explorer/testnet/tx/769e3f4624851bc28be08cf450227c9eba7aaa78ba30809214278bf67f35c154" target="_blank" rel="noopener">
+              <div>
+                <strong>USDC (Mainnet Sanity Check)</strong>
+                <code>769e3f4624851bc28be08cf450227c9eba7aaa78ba30809214278bf67f35c154</code>
+              </div>
+              <span class="pill-ok">15/100 LOW ↗</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section class="wrap" id="faq">
+      <div class="faq-layout">
+        <div>
+          <span class="sec-kicker">QUESTIONS &amp; METHODOLOGY</span>
+          <h2>Transparent scoring, plain answers.</h2>
+        </div>
+
+        <div class="faq-list">
+          <details open>
+            <summary>Does Aegis require connecting a Stellar wallet?</summary>
+            <p>No. Aegis is strictly read-only. It fetches public ledger records from Horizon directly in your browser without requesting or storing any keys.</p>
+          </details>
+          <details>
+            <summary>Why does regulated mainnet USDC score 15/100 LOW instead of 0?</summary>
+            <p>Circle legitimately keeps <code>AUTH_REVOCABLE</code> active for regulatory compliance, adding baseline flag points that are offset by 2.65M+ trustlines and a verified <code>circle.com</code> <code>stellar.toml</code>.</p>
+          </details>
+          <details>
+            <summary>What is the difference between Clawback and Revocable flags?</summary>
+            <p><code>AUTH_REVOCABLE</code> allows an issuer to freeze a holder's trustline, whereas <code>AUTH_CLAWBACK_ENABLED</code> lets the issuer unilaterally burn or claw back asset balances from holder accounts.</p>
+          </details>
+          <details>
+            <summary>Is a low risk score a guarantee of safety?</summary>
+            <p>No. Aegis surfaces on-chain facts and heuristics—not financial advice or a formal audit. Always verify the issuer through official channels before trusting any asset.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <div class="brand">
+          <img src="aegis-logo-galaxy.jpg" onerror="this.src='aegis-logo.png'" alt="Aegis Logo" class="brand-logo" width="32" height="32">
+          <span class="brand-name">AEGIS</span>
+        </div>
+        <p>Issuer powers, holder concentration, and domain verification for Stellar assets—scored with public on-chain evidence.</p>
+      </div>
+
+      <div>
+        <h4>Product</h4>
+        <ul>
+          <li><a href="#screener">Asset Screener</a></li>
+          <li><a href="#vectors">Threat Vectors</a></li>
+          <li><a href="#benchmark">Testnet Benchmark</a></li>
+          <li><a href="#faq">Methodology &amp; FAQ</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4>On-Chain Records</h4>
+        <ul>
+          <li><a href="https://stellar.expert/explorer/testnet/contract/CBC5YQ5W5ICJIRJTOXO56XVWI76OQNQMFDFXBVEU6PLIVPVCDKDXHDEC" target="_blank" rel="noopener">Soroban Registry</a></li>
+          <li><a href="https://stellar.expert/explorer/testnet/tx/10e3d46840bc92da39b2645eb99005a038f627886d3fce76fad242eb07c86a04" target="_blank" rel="noopener">RISKYDEMO Proof</a></li>
+          <li><a href="https://stellar.expert/explorer/testnet/tx/88bbe101b72d8227540d15587e27ce28d34ef49a1bad462a5472c812ab877f0d" target="_blank" rel="noopener">SAFEDEMO Proof</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4>Open Source</h4>
+        <ul>
+          <li><a href="https://github.com/anggiatlandoo/aegis-stellar-issuer-intelligence" target="_blank" rel="noopener">GitHub Repository</a></li>
+          <li><a href="https://github.com/anggiatlandoo/aegis-stellar-issuer-intelligence/blob/main/README.md" target="_blank" rel="noopener">README &amp; Architecture</a></li>
+          <li><span>MIT License · Stellar Hacks</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="wrap footer-bottom">
+      <p><strong>Disclaimer:</strong> This tool surfaces public on-chain facts and simple heuristics. It is not investment advice, not an audit, and not a guarantee of safety. Always verify the issuer through official channels before trusting any asset.</p>
+      <div class="footer-meta">
+        <span>Data: Stellar Horizon Public API · Read-Only</span>
+        <span>Built for Stellar Hacks: Full Orbit</span>
+      </div>
+    </div>
   </footer>
-</main>
-<script src="demo-data.js"></script>
-<script src="app.js"></script>
-<script>
-(function(){var b=document.getElementById('theme-toggle');if(!b)return;
-function cur(){return document.documentElement.dataset.theme==='light'?'light':'dark';}
-function label(){b.setAttribute('aria-label',cur()==='light'?'Switch to dark mode':'Switch to light mode');}
-label();
-b.addEventListener('click',function(){var n=cur()==='light'?'dark':'light';
-document.documentElement.dataset.theme=n;label();
-try{localStorage.setItem('aegis-theme',n);}catch(e){}});})();
-</script>
+
+  <!-- Existing Aegis Application Scripts -->
+  <script src="demo-data.js"></script>
+  <script src="app.js"></script>
+
+  <!-- Theme Switcher + Interactive Dossier + Smooth Rotating Spiral Particle Canvas -->
+  <script>
+    (function () {
+      // 1. Bulletproof Dark / Light Theme Toggle (prevents double-toggle if app.js also binds)
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('theme-toggle');
+      let lastToggle = 0;
+
+      function setTheme(next) {
+        root.setAttribute('data-theme', next);
+        try { localStorage.setItem('aegis-theme', next); } catch (e) {}
+      }
+
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function (e) {
+          const now = Date.now();
+          if (now - lastToggle < 80) return;
+          lastToggle = now;
+          e.stopImmediatePropagation();
+          const current = root.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+          setTheme(current === 'dark' ? 'light' : 'dark');
+        }, true);
+      }
+
+      // 2. Sticky Header Scroll Effect
+      const topbar = document.getElementById('topbar');
+      if (topbar) {
+        window.addEventListener('scroll', () => {
+          topbar.classList.toggle('scrolled', window.scrollY > 14);
+        }, { passive: true });
+      }
+
+      // 3. Interactive Hero Dossier Switcher (RISKY / SAFE / USDC)
+      const dossiers = {
+        risky: {
+          cls: 'state-high',
+          title: 'RISKYDEMO · Testnet',
+          score: '97',
+          offset: '9.4',
+          badgeCls: 'risk-badge high',
+          badgeText: 'HIGH RISK',
+          headline: 'Clawback & freeze enabled',
+          summary: 'Issuer retains unilateral burn and freeze powers with ~100% supply held in 1 account.',
+          rows: [
+            { cls: 'danger', k: 'AUTH_CLAWBACK_ENABLED', v: '+30 pts · Active' },
+            { cls: 'danger', k: 'AUTH_REVOCABLE (Freeze)', v: '+20 pts · Active' },
+            { cls: 'danger', k: 'Top-1 Holder Share', v: '~100% · 3 trustlines' },
+            { cls: 'warn', k: 'stellar.toml Verification', v: 'No home domain' }
+          ],
+          hash: '10e3d46840…',
+          href: 'https://stellar.expert/explorer/testnet/tx/10e3d46840bc92da39b2645eb99005a038f627886d3fce76fad242eb07c86a04'
+        },
+        safe: {
+          cls: 'state-low',
+          title: 'SAFEDEMO · Testnet',
+          score: '12',
+          offset: '276.5',
+          badgeCls: 'risk-badge low',
+          badgeText: 'LOW RISK',
+          headline: 'Flags locked forever (Immutable)',
+          summary: 'AUTH_IMMUTABLE permanently prevents clawback or freeze activation; supply is distributed.',
+          rows: [
+            { cls: 'ok', k: 'AUTH_IMMUTABLE', v: 'Locked Forever' },
+            { cls: 'ok', k: 'AUTH_CLAWBACK_ENABLED', v: 'Disabled' },
+            { cls: 'ok', k: 'AUTH_REVOCABLE (Freeze)', v: 'Disabled' },
+            { cls: 'warn', k: 'stellar.toml Verification', v: 'Testnet demo asset' }
+          ],
+          hash: '88bbe101b7…',
+          href: 'https://stellar.expert/explorer/testnet/tx/88bbe101b72d8227540d15587e27ce28d34ef49a1bad462a5472c812ab877f0d'
+        },
+        usdc: {
+          cls: 'state-low',
+          title: 'USDC · Mainnet',
+          score: '15',
+          offset: '267.0',
+          badgeCls: 'risk-badge low',
+          badgeText: 'LOW RISK',
+          headline: 'Verified Circle issuer & TOML',
+          summary: 'Regulated revocable flag offset by 2.65M+ trustlines and verified circle.com stellar.toml.',
+          rows: [
+            { cls: 'ok', k: 'Home Domain (circle.com)', v: 'TOML Verified' },
+            { cls: 'ok', k: 'Active Trustlines', v: '2.65M+ Holders' },
+            { cls: 'warn', k: 'AUTH_REVOCABLE', v: 'Regulated Issuer' },
+            { cls: 'ok', k: 'AUTH_CLAWBACK_ENABLED', v: 'Disabled' }
+          ],
+          hash: '769e3f4624…',
+          href: 'https://stellar.expert/explorer/testnet/tx/769e3f4624851bc28be08cf450227c9eba7aaa78ba30809214278bf67f35c154'
+        }
+      };
+
+      const card = document.getElementById('dossier-card');
+      document.querySelectorAll('[data-dossier]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const d = dossiers[btn.getAttribute('data-dossier')];
+          if (!d || !card) return;
+          document.querySelectorAll('[data-dossier]').forEach((b) => b.classList.toggle('active', b === btn));
+          card.className = 'dossier-card ' + d.cls;
+          document.getElementById('ds-title').textContent = d.title;
+          document.getElementById('ds-score').textContent = d.score;
+          document.getElementById('ds-arc').setAttribute('stroke-dashoffset', d.offset);
+          const badge = document.getElementById('ds-badge');
+          badge.className = d.badgeCls;
+          badge.textContent = d.badgeText;
+          document.getElementById('ds-headline').textContent = d.headline;
+          document.getElementById('ds-summary').textContent = d.summary;
+          document.getElementById('ds-rows').innerHTML = d.rows.map((r) =>
+            `<div class="t-item ${r.cls}"><span class="t-key">${r.k}</span><span class="t-val">${r.v}</span></div>`
+          ).join('');
+          document.getElementById('ds-hash').textContent = d.hash;
+          document.getElementById('ds-proof').href = d.href;
+        });
+      });
+
+      // 4. Smooth Rotating Galaxy Spiral Particle System (inspired by Aegis Logo)
+      const canvas = document.getElementById('aegis-particles');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let width = 0, height = 0, dpr = 1;
+      const particles = [];
+      const PARTICLE_COUNT = 260;
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        width = canvas.parentElement.offsetWidth;
+        height = canvas.parentElement.offsetHeight;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function initParticles() {
+        particles.length = 0;
+        const arms = 4;
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          const arm = i % arms;
+          const dist = Math.pow(Math.random(), 0.85); // 0..1 normalized radius
+          const baseAngle = (arm / arms) * Math.PI * 2 + dist * 3.4 + (Math.random() - 0.5) * 0.55;
+          particles.push({
+            dist,
+            angle: baseAngle,
+            speed: 0.0012 + (1 - dist) * 0.0016,
+            size: 0.9 + Math.random() * 1.9,
+            alpha: 0.25 + Math.random() * 0.65,
+            isCore: dist < 0.24
+          });
+        }
+      }
+
+      resize();
+      initParticles();
+      window.addEventListener('resize', resize, { passive: true });
+
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function render() {
+        ctx.clearRect(0, 0, width, height);
+        const isLight = root.getAttribute('data-theme') === 'light';
+        const cx = width > 900 ? width * 0.72 : width * 0.5;
+        const cy = width > 900 ? height * 0.42 : height * 0.26;
+        const maxR = Math.min(width * 0.46, 390);
+
+        // Soft core aura matching the Aegis galaxy logo
+        const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, maxR * 0.75);
+        if (isLight) {
+          grad.addColorStop(0, 'rgba(217, 119, 6, 0.10)');
+          grad.addColorStop(0.45, 'rgba(37, 99, 235, 0.07)');
+          grad.addColorStop(1, 'rgba(37, 99, 235, 0)');
+        } else {
+          grad.addColorStop(0, 'rgba(245, 196, 105, 0.18)');
+          grad.addColorStop(0.42, 'rgba(56, 189, 248, 0.10)');
+          grad.addColorStop(1, 'rgba(6, 9, 19, 0)');
+        }
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, maxR * 0.75, 0, Math.PI * 2);
+        ctx.fill();
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (!reduced) p.angle += p.speed;
+          const r = 18 + p.dist * maxR;
+          const x = cx + Math.cos(p.angle) * r;
+          const y = cy + Math.sin(p.angle) * r * 0.78; // subtle orbital tilt
+
+          ctx.beginPath();
+          ctx.arc(x, y, p.size, 0, Math.PI * 2);
+          if (isLight) {
+            ctx.fillStyle = p.isCore
+              ? `rgba(180, 83, 9, ${p.alpha * 0.45})`
+              : `rgba(29, 78, 216, ${p.alpha * 0.35})`;
+          } else {
+            ctx.fillStyle = p.isCore
+              ? `rgba(245, 196, 105, ${p.alpha})`
+              : `rgba(56, 189, 248, ${p.alpha * 0.85})`;
+          }
+          ctx.fill();
+        }
+
+      }
+
+      // Pause when tab hidden or hero off-screen: zero cost while reading
+      // below. No pointer/touch/scroll input ever moves the particles.
+      let rafId = null;
+      function frame() { rafId = null; render(); if (!reduced) rafId = requestAnimationFrame(frame); }
+      function startLoop() { if (!reduced && rafId === null && !document.hidden) rafId = requestAnimationFrame(frame); }
+      function stopLoop() { if (rafId !== null) cancelAnimationFrame(rafId); rafId = null; }
+      document.addEventListener('visibilitychange', () => (document.hidden ? stopLoop() : startLoop()));
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver((es) => (es[0].isIntersecting ? startLoop() : stopLoop()))
+          .observe(canvas.parentElement);
+      }
+      render(); // single still frame (also the reduced-motion path)
+      startLoop();
+    })();
+  </script>
 </body>
 </html>
