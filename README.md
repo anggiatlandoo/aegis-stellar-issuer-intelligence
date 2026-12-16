@@ -4,6 +4,13 @@
 
 Built for **Stellar Hacks: Full Orbit** (DoraHacks, submissions close 29 Dec 2026 20:00 UTC).
 
+## Demo
+
+![Aegis demo preview](demo.gif)
+
+▶ [Watch the 89-second narrated demo video](demo.mp4) — RISKYDEMO (97/100 HIGH),
+SAFEDEMO (12/100 LOW) and mainnet USDC (15/100 LOW), screened live from Horizon data.
+
 Anyone can issue a Stellar asset with a familiar-looking code. The code proves nothing —
 what matters is the **issuer account**: what powers it kept over holders, how concentrated
 the supply is, and whether it identifies itself. This tool reads that public on-chain data
