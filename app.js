@@ -1,0 +1,242 @@
+'use strict';
+/* Stellar Asset Red-Flag Screener — read-only, Horizon public API.
+   Generic heuristics written for this project: issuer powers (flags),
+   supply concentration, issuer identity (home domain / stellar.toml),
+   issuer age and activity, combined into one transparent risk score. */
+
+const HORIZON = {
+  testnet: 'https://horizon-testnet.stellar.org',
+  mainnet: 'https://horizon.stellar.org',
+};
+const EXPERT = {
+  testnet: 'https://stellar.expert/explorer/testnet',
+  mainnet: 'https://stellar.expert/explorer/public',
+};
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('Horizon request failed: HTTP ' + r.status);
+  return r.json();
+}
+
+/* Fetch everything the screener needs about one asset. */
+async function fetchAssetData(network, code, issuer) {
+  const base = HORIZON[network];
+  const [assetPage, issuerAcct, holdersPage, issuerTxs] = await Promise.all([
+    getJSON(`${base}/assets?asset_code=${encodeURIComponent(code)}&asset_issuer=${issuer}`),
+    getJSON(`${base}/accounts/${issuer}`),
+    getJSON(`${base}/accounts?asset=${encodeURIComponent(code)}:${issuer}&limit=200&order=desc`),
+    getJSON(`${base}/accounts/${issuer}/transactions?order=desc&limit=10`),
+  ]);
+  const asset = assetPage && assetPage._embedded.records[0];
+  const holders = holdersPage ? holdersPage._embedded.records : [];
+  return { network, code, issuer, asset, issuerAcct, holders, issuerTxs };
+}
+
+/* Holder balances for this asset, largest first. */
+function holderBalances(data) {
+  return data.holders
+    .map(h => {
+      const b = h.balances.find(x => x.asset_code === data.code && x.asset_issuer === data.issuer);
+      return b ? { account: h.id, balance: parseFloat(b.balance) } : null;
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.balance - a.balance);
+}
+
+/* Pure scoring: data in, findings + score out. Kept separate from the DOM
+   so it can be unit-tested in Node against live Horizon responses. */
+function analyze(data, tomlStatus) {
+  const findings = [];
+  const add = (level, points, title, detail) => findings.push({ level, points, title, detail });
+  const ev = EXPERT[data.network];
+  const acctLink = `${ev}/account/${data.issuer}`;
+  const assetLink = `${ev}/asset/${data.code}-${data.issuer}`;
+
+  if (!data.asset) {
+    add('bad', 100, 'Asset not found on this network',
+      `Horizon has no asset ${data.code} issued by this account on ${data.network}. ` +
+      'Check the code, the issuer, and the selected network — impersonator assets reuse popular codes with a different issuer.');
+    return { score: 100, band: 'high', findings, stats: {} };
+  }
+  if (!data.issuerAcct) {
+    add('bad', 60, 'Issuer account not found',
+      'The asset exists in Horizon records but the issuer account could not be loaded, so its flags cannot be verified.');
+    return { score: 60, band: 'high', findings, stats: {} };
+  }
+
+  const flags = data.issuerAcct.flags || {};
+  const b = data.asset.balances || {};
+  const supply = ['authorized', 'authorized_to_maintain_liabilities', 'unauthorized']
+    .reduce((s, k) => s + parseFloat(b[k] || '0'), 0)
+    + parseFloat(data.asset.claimable_balances_amount || '0')
+    + parseFloat(data.asset.liquidity_pools_amount || '0');
+  const accts = data.asset.accounts || {};
+  const trustlines = data.asset.num_accounts ??
+    ((accts.authorized || 0) + (accts.authorized_to_maintain_liabilities || 0) + (accts.unauthorized || 0));
+  const balances = holderBalances(data);
+  const top = balances[0];
+  const topShare = supply > 0 && top ? (top.balance / supply) * 100 : 0;
+  const top5Share = supply > 0
+    ? (balances.slice(0, 5).reduce((s, b) => s + b.balance, 0) / supply) * 100 : 0;
+
+  // --- Issuer powers (flags) ---
+  if (flags.auth_clawback_enabled) {
+    add('bad', 30, 'Issuer can claw back your balance',
+      `AUTH_CLAWBACK_ENABLED is set: the issuer can forcibly take this asset back from any holder. Evidence: ${acctLink}`);
+  }
+  if (flags.auth_revocable) {
+    add('bad', 20, 'Issuer can freeze your trustline',
+      `AUTH_REVOCABLE is set: the issuer can revoke your trustline authorization, freezing your balance in place. Evidence: ${acctLink}`);
+  }
+  if (flags.auth_required) {
+    add('warn', 10, 'Issuer approval required to hold',
+      `AUTH_REQUIRED is set: you cannot hold this asset until the issuer approves your trustline, and approval can be withheld selectively. Evidence: ${acctLink}`);
+  }
+  if (flags.auth_immutable) {
+    add('ok', -15, 'Issuer flags are locked forever',
+      `AUTH_IMMUTABLE is set: the issuer can never change these flags, so no new freeze/clawback powers can be switched on later. Evidence: ${acctLink}`);
+  } else if (!flags.auth_clawback_enabled && !flags.auth_revocable) {
+    add('warn', 10, 'Issuer could still enable freeze/clawback later',
+      'No freeze or clawback flag is set today, but the flags are not immutable, so the issuer could enable them at any time. ' +
+      `Evidence: ${acctLink}`);
+  }
+
+  // --- Supply & concentration ---
+  if (trustlines < 10) {
+    add('warn', 15, `Very few holders (${trustlines} trustlines)`,
+      `Almost nobody holds this asset, so there may be no real market or community behind it. Evidence: ${assetLink}`);
+  } else if (trustlines < 100) {
+    add('warn', 8, `Small holder base (${trustlines} trustlines)`,
+      `Holder count is low; liquidity and price discovery are likely thin. Evidence: ${assetLink}`);
+  } else {
+    add('ok', 0, `${trustlines.toLocaleString()} trustlines`,
+      `A broad holder base is a basic sign of real distribution. Evidence: ${assetLink}`);
+  }
+  if (topShare >= 90) {
+    add('bad', 20, `One account holds ${topShare.toFixed(1)}% of supply`,
+      `Supply is extremely concentrated; that account can crash any market by selling. Largest holder: ${ev}/account/${top.account}`);
+  } else if (topShare >= 50) {
+    add('warn', 12, `One account holds ${topShare.toFixed(1)}% of supply`,
+      `A single holder controls the majority of supply. Largest holder: ${ev}/account/${top.account}`);
+  } else if (trustlines > balances.length) {
+    add('warn', 0, 'Holder concentration only sampled',
+      `Horizon returned ${balances.length} of ${trustlines.toLocaleString()} holders unsorted by balance, ` +
+      'so a definitive largest-holder share cannot be computed from this sample alone. ' +
+      `Evidence: ${assetLink}`);
+  } else if (top) {
+    add('ok', 0, `Largest holder has ${topShare.toFixed(1)}% of supply`,
+      `No single sampled holder dominates supply. Largest holder: ${ev}/account/${top.account}`);
+  }
+
+  // --- Issuer identity ---
+  const domain = data.issuerAcct.home_domain;
+  if (!domain) {
+    add('warn', 12, 'Issuer has no home domain',
+      'The issuer account does not declare a home domain, so there is no official website binding this asset to a real organization. ' +
+      `Evidence: ${acctLink}`);
+  } else if (tomlStatus === 'ok') {
+    add('ok', -5, `Issuer domain verified: ${domain}`,
+      `The issuer declares ${domain} and https://${domain}/.well-known/stellar.toml is reachable, which is how legitimate issuers identify themselves.`);
+  } else if (tomlStatus === 'missing') {
+    add('warn', 10, `Declared domain has no stellar.toml: ${domain}`,
+      `The issuer claims ${domain} but https://${domain}/.well-known/stellar.toml could not be fetched, so the claim is unproven.`);
+  } else {
+    add('warn', 5, `Issuer declares domain: ${domain}`,
+      'A home domain is set; verify the stellar.toml at that domain lists this exact asset and issuer before trusting it.');
+  }
+
+  // --- Issuer activity ---
+  const txs = data.issuerTxs ? data.issuerTxs._embedded.records : [];
+  if (txs.length) {
+    const last = new Date(txs[0].created_at);
+    const days = Math.floor((Date.now() - last.getTime()) / 86400000);
+    if (days > 365) {
+      add('warn', 8, `Issuer inactive for ${days} days`,
+        `Last issuer transaction was ${txs[0].created_at}. An abandoned issuer cannot fix problems or honor redemptions. Evidence: ${ev}/tx/${txs[0].hash}`);
+    } else {
+      add('ok', 0, `Issuer last active ${days === 0 ? 'today' : days + ' day(s) ago'}`,
+        `Most recent issuer transaction: ${ev}/tx/${txs[0].hash}`);
+    }
+  }
+
+  const raw = findings.reduce((s, f) => s + f.points, 0);
+  const score = Math.max(0, Math.min(100, raw));
+  const band = score >= 50 ? 'high' : score >= 25 ? 'medium' : 'low';
+  return {
+    score, band, findings,
+    stats: { supply, trustlines, topShare, top5Share, sampledHolders: balances.length,
+             flags, homeDomain: domain || null },
+  };
+}
+
+/* stellar.toml reachability (browser may be blocked by CORS; then 'unknown'). */
+async function checkToml(domain) {
+  if (!domain) return 'none';
+  try {
+    const r = await fetch(`https://${domain}/.well-known/stellar.toml`, { method: 'GET' });
+    return r.ok ? 'ok' : 'missing';
+  } catch { return 'unknown'; }
+}
+
+async function screen(network, code, issuer) {
+  const data = await fetchAssetData(network, code, issuer);
+  const toml = data.issuerAcct ? await checkToml(data.issuerAcct.home_domain) : 'none';
+  return { data, result: analyze(data, toml) };
+}
+
+if (typeof module !== 'undefined') module.exports = { fetchAssetData, analyze, screen, HORIZON };
+
+/* ---------------- Browser UI ---------------- */
+if (typeof document !== 'undefined') {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const linkify = s => esc(s).replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+
+  document.querySelectorAll('[data-demo]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const d = window.DEMO_ASSETS && window.DEMO_ASSETS[btn.dataset.demo];
+      if (!d) return;
+      $('network').value = 'testnet';
+      $('code').value = d.code;
+      $('issuer').value = d.issuer;
+      $('form').requestSubmit();
+    });
+  });
+
+  $('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const network = $('network').value;
+    const code = $('code').value.trim().toUpperCase();
+    const issuer = $('issuer').value.trim().toUpperCase();
+    $('status').textContent = 'Querying Horizon…';
+    $('result').hidden = true;
+    try {
+      const { result } = await screen(network, code, issuer);
+      const s = result.stats;
+      $('result').innerHTML = `
+        <div class="score">
+          <div class="num band-${result.band}">${result.score}</div>
+          <div><strong>Risk score for ${esc(code)} on ${esc(network)}: ${result.band.toUpperCase()}</strong><br>
+          <small>0 = no red flags found by these checks, 100 = severe. Issuer <code>${esc(issuer)}</code></small></div>
+        </div>
+        ${s.supply !== undefined ? `<table>
+          <tr><th>Total supply</th><td>${s.supply.toLocaleString()}</td></tr>
+          <tr><th>Trustlines / holders</th><td>${Number(s.trustlines).toLocaleString()}</td></tr>
+          <tr><th>Largest holder share</th><td>${s.topShare.toFixed(1)}% (top 5: ${s.top5Share.toFixed(1)}%, sampled ${s.sampledHolders} holders)</td></tr>
+          <tr><th>Issuer flags</th><td>${Object.entries(s.flags).filter(([, v]) => v).map(([k]) => k).join(', ') || 'none set'}</td></tr>
+          <tr><th>Home domain</th><td>${esc(s.homeDomain || '— none declared —')}</td></tr>
+        </table>` : ''}
+        ${result.findings.map(f => `
+          <div class="finding ${f.level}">
+            <h3>${f.level === 'bad' ? '🚩' : f.level === 'warn' ? '⚠️' : '✅'} ${esc(f.title)} <small>(${f.points > 0 ? '+' : ''}${f.points} pts)</small></h3>
+            <p>${linkify(f.detail)}</p>
+          </div>`).join('')}`;
+      $('result').hidden = false;
+      $('status').textContent = '';
+    } catch (err) {
+      $('status').textContent = 'Could not complete the screening: ' + err.message;
+    }
+  });
+}
