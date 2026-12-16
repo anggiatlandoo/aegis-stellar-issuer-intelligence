@@ -59,6 +59,23 @@
     <video controls preload="none" poster="aegis-logo.png" playsinline src="demo.mp4"></video>
   </section>
 
+  <section class="card attest-card" aria-label="On-chain attestation registry">
+    <h2>On-chain attestation registry <span class="attest-tag">Soroban · Rust</span></h2>
+    <p>Screening results can be anchored on-chain in the Aegis attestation registry,
+    a Soroban smart contract written in Rust. It records who claimed which score for
+    which asset and issuer, and when — anyone can read it back and verify. It proves
+    the claim and its timestamp, not the truth of the claim; the screening itself
+    stays transparent above.</p>
+    <ul class="attest-list">
+      <li><a href="https://stellar.expert/explorer/testnet/contract/CBC5YQ5W5ICJIRJTOXO56XVWI76OQNQMFDFXBVEU6PLIVPVCDKDXHDEC" target="_blank" rel="noopener"><strong>Registry contract</strong> (testnet)</a>
+      <span class="attest-id">CBC5YQ5W…DXHDEC</span></li>
+      <li><a href="https://stellar.expert/explorer/testnet/tx/10e3d46840bc92da39b2645eb99005a038f627886d3fce76fad242eb07c86a04" target="_blank" rel="noopener">RISKYDEMO — <strong class="bad">97/100 HIGH</strong></a></li>
+      <li><a href="https://stellar.expert/explorer/testnet/tx/88bbe101b72d8227540d15587e27ce28d34ef49a1bad462a5472c812ab877f0d" target="_blank" rel="noopener">SAFEDEMO — <strong class="ok">12/100 LOW</strong></a></li>
+      <li><a href="https://stellar.expert/explorer/testnet/tx/769e3f4624851bc28be08cf450227c9eba7aaa78ba30809214278bf67f35c154" target="_blank" rel="noopener">USDC — <strong class="ok">15/100 LOW</strong></a>
+      <span class="attest-note">mainnet asset, recorded in this testnet registry</span></li>
+    </ul>
+  </section>
+
   <footer>
     <p><strong>Disclaimer:</strong> This tool surfaces public on-chain facts and simple
     heuristics. It is not investment advice, not an audit, and not a guarantee of safety.
