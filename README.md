@@ -4,6 +4,8 @@
 
 Built for **Stellar Hacks: Full Orbit** (DoraHacks, submissions close 29 Dec 2026 20:00 UTC).
 
+**Live demo:** https://aegisxlm.pages.dev
+
 ## Demo
 
 ![Aegis demo preview](demo.gif)
