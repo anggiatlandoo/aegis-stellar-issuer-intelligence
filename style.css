@@ -184,3 +184,21 @@ footer strong { color: var(--text); }
   border-radius: calc(var(--radius) - 6px); border: 1px solid var(--line);
   background: #05080f;
 }
+
+/* ---------- Attestation registry ---------- */
+.attest-card { margin-top: 22px; }
+.attest-card h2 { margin: 0 0 6px; font-size: 1.45rem; line-height: 1.3; letter-spacing: -.015em; }
+.attest-card p { margin: 0 0 14px; color: var(--muted); }
+.attest-tag {
+  font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--accent); border: 1px solid var(--line); border-radius: 999px;
+  padding: 3px 10px; vertical-align: middle; white-space: nowrap;
+}
+.attest-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.attest-list li {
+  border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+  background: rgba(5, 9, 18, .55);
+}
+.attest-list .bad { color: var(--bad); }
+.attest-list .ok { color: var(--ok); }
+.attest-id, .attest-note { display: block; color: var(--muted); font-size: .85rem; }
