@@ -282,7 +282,7 @@ if (typeof document !== 'undefined') {
     const ctx = canvas.getContext('2d');
     const ARMS = 3, SPIN = 2.6;               // arms + how tightly they wind
     const small = Math.min(window.innerWidth || 800, 800) < 560;
-    const N = small ? 520 : 900;              // hard particle cap
+    const N = small ? 1800 : 2600;            // dense arms; pre-rendered once, so phones stay light
     const STARS = small ? 70 : 120;           // faint background stars
     // deterministic pseudo-random so the galaxy looks the same every visit
     let seed = 20261216;
@@ -296,7 +296,7 @@ if (typeof document !== 'undefined') {
       pts.push({
         r,
         a: arm + r * SPIN + scatter,
-        s: 0.5 + rnd() * 1.5 * (1 - r * 0.55),       // bigger near core
+        s: (0.5 + rnd() * 1.5 * (1 - r * 0.55)) * (small ? 1.55 : 1), // bigger near core; bolder on phones
         tw: rnd() * 6.2832,                          // twinkle phase
         warm: r < 0.22 && rnd() < 0.75               // warm core stars
       });
@@ -311,8 +311,39 @@ if (typeof document !== 'undefined') {
       canvas.height = Math.round(size * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
+    // Pre-render the galaxy once to an offscreen canvas (circular space);
+    // each frame only rotates + squashes that image — dense arms, near-zero
+    // per-frame cost, no pointer/touch/scroll input of any kind.
+    let sprite = null;
+    function buildSprite() {
+      const SS = 720; // sprite resolution, independent of display size
+      sprite = document.createElement('canvas');
+      sprite.width = SS; sprite.height = SS;
+      const g = sprite.getContext('2d');
+      const c = SS / 2, R = SS * 0.48, k = SS / 480; // scale particle sizes
+      g.globalCompositeOperation = 'lighter';
+      const glow = g.createRadialGradient(c, c, 0, c, c, R * 0.42);
+      glow.addColorStop(0, 'rgba(255, 244, 214, 0.55)');
+      glow.addColorStop(0.35, 'rgba(125, 211, 252, 0.20)');
+      glow.addColorStop(1, 'rgba(37, 99, 235, 0)');
+      g.fillStyle = glow;
+      g.beginPath(); g.arc(c, c, R * 0.42, 0, 6.2832); g.fill();
+      for (const p of pts) {
+        const px = c + Math.cos(p.a) * p.r * R;
+        const py = c + Math.sin(p.a) * p.r * R;
+        const alpha = Math.max(0.05, 0.95 - p.r * 0.62);
+        g.beginPath();
+        g.arc(px, py, Math.max(0.6, p.s * k * 0.8), 0, 6.2832);
+        g.fillStyle = p.warm
+          ? `rgba(255, 238, 205, ${alpha.toFixed(3)})`
+          : p.r < 0.45
+            ? `rgba(186, 230, 253, ${alpha.toFixed(3)})`
+            : `rgba(56, 189, 248, ${(alpha * 0.85).toFixed(3)})`;
+        g.fill();
+      }
+    }
     function draw() {
-      const c = size / 2, R = size * 0.48, squash = 0.62; // tilted disc
+      const c = size / 2, squash = 0.62; // tilted disc
       ctx.clearRect(0, 0, size, size);
       for (const b of bg) {
         ctx.beginPath();
@@ -320,32 +351,13 @@ if (typeof document !== 'undefined') {
         ctx.fillStyle = `rgba(190, 220, 255, ${b.a})`;
         ctx.fill();
       }
-      ctx.globalCompositeOperation = 'lighter';
-      // bright core glow
-      const glow = ctx.createRadialGradient(c, c, 0, c, c, R * 0.42);
-      glow.addColorStop(0, 'rgba(255, 244, 214, 0.55)');
-      glow.addColorStop(0.35, 'rgba(125, 211, 252, 0.20)');
-      glow.addColorStop(1, 'rgba(37, 99, 235, 0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.ellipse(c, c, R * 0.42, R * 0.42 * squash, -0.35, 0, 6.2832);
-      ctx.fill();
-      for (const p of pts) {
-        const a = p.a + angle;
-        const px = c + Math.cos(a) * p.r * R;
-        const py = c + Math.sin(a) * p.r * R * squash;
-        const tw = 0.82 + 0.18 * Math.sin(t * 0.0016 + p.tw);
-        const alpha = Math.max(0.05, (0.95 - p.r * 0.62)) * tw;
-        ctx.beginPath();
-        ctx.arc(px, py, p.s, 0, 6.2832);
-        ctx.fillStyle = p.warm
-          ? `rgba(255, 238, 205, ${alpha.toFixed(3)})`
-          : p.r < 0.45
-            ? `rgba(186, 230, 253, ${alpha.toFixed(3)})`
-            : `rgba(56, 189, 248, ${(alpha * 0.85).toFixed(3)})`;
-        ctx.fill();
-      }
-      ctx.globalCompositeOperation = 'source-over';
+      if (!sprite) buildSprite();
+      ctx.save();
+      ctx.translate(c, c);
+      ctx.scale(1, squash);
+      ctx.rotate(angle);
+      ctx.drawImage(sprite, -c, -c, size, size);
+      ctx.restore();
     }
     function loop(now) {
       angle += 0.00055; // one full turn ≈ 3 minutes: alive, never distracting
