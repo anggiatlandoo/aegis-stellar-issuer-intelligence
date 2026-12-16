@@ -108,3 +108,19 @@ advice, not an audit, and not a guarantee of safety**. A clean report does not m
 asset is safe; a flagged asset is not proof of fraud (regulated stablecoin issuers, for
 example, legitimately keep revocable flags). Always verify the issuer through official
 channels before trusting any asset.
+
+## On-chain attestation registry (Soroban, Rust)
+
+Screening results can be anchored on-chain in the **Aegis attestation registry**,
+a Soroban smart contract written in Rust (`contracts/aegis-attestation/`).
+It records who claimed which score for which asset and issuer, and when —
+anyone can read it back and verify. It proves the claim and its timestamp,
+not the truth of the claim; the screening itself stays transparent above.
+
+- Contract (testnet): [`CBC5YQ5W5ICJIRJTOXO56XVWI76OQNQMFDFXBVEU6PLIVPVCDKDXHDEC`](https://stellar.expert/explorer/testnet/contract/CBC5YQ5W5ICJIRJTOXO56XVWI76OQNQMFDFXBVEU6PLIVPVCDKDXHDEC)
+- RISKYDEMO 97/100 HIGH attestation: [`10e3d46840bc92da39b2645eb99005a038f627886d3fce76fad242eb07c86a04`](https://stellar.expert/explorer/testnet/tx/10e3d46840bc92da39b2645eb99005a038f627886d3fce76fad242eb07c86a04)
+- SAFEDEMO 12/100 LOW attestation: [`88bbe101b72d8227540d15587e27ce28d34ef49a1bad462a5472c812ab877f0d`](https://stellar.expert/explorer/testnet/tx/88bbe101b72d8227540d15587e27ce28d34ef49a1bad462a5472c812ab877f0d)
+- USDC 15/100 LOW attestation (mainnet asset, recorded in this testnet registry): [`769e3f4624851bc28be08cf450227c9eba7aaa78ba30809214278bf67f35c154`](https://stellar.expert/explorer/testnet/tx/769e3f4624851bc28be08cf450227c9eba7aaa78ba30809214278bf67f35c154)
+
+Contract functions: `record_attestation` (screener-authenticated, score capped
+at 100), `get_attestation`, `recent`, `count`, `version`. Unit tests: 4/4 passing.
