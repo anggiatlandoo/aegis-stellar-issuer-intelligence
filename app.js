@@ -244,11 +244,42 @@ if (typeof document !== 'undefined') {
           </div>`).join('')}`;
       $('result').hidden = false;
       animateDial(result.score, CIRC);
+      updateDossier(result, code, network, issuer);
       $('status').textContent = '';
+      $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (err) {
       $('status').textContent = 'Could not complete the screening: ' + err.message;
     }
   });
+
+  /* Mirror the live result into the hero dossier card (new design). */
+  function updateDossier(result, code, network, issuer) {
+    const card = $('dossier-card');
+    if (!card) return;
+    document.querySelectorAll('[data-dossier]').forEach(b => b.classList.remove('active'));
+    card.className = 'dossier-card state-' + result.band;
+    $('ds-title').textContent = code + ' · ' + (network === 'mainnet' ? 'Mainnet' : 'Testnet');
+    $('ds-score').textContent = result.score;
+    const CIRC_G = 314.16; // gauge r=50
+    $('ds-arc').setAttribute('stroke-dashoffset', (CIRC_G * (1 - result.score / 100)).toFixed(1));
+    const badge = $('ds-badge');
+    badge.className = 'risk-badge ' + result.band;
+    badge.textContent = result.band.toUpperCase() + ' RISK';
+    const top = [...result.findings].sort((x, y) => Math.abs(y.points) - Math.abs(x.points));
+    $('ds-headline').textContent = top.length ? top[0].title : 'Screening complete';
+    const s = result.stats || {};
+    $('ds-summary').textContent = s.trustlines !== undefined
+      ? Number(s.trustlines).toLocaleString() + ' trustlines · largest holder ' +
+        (s.topShare !== undefined ? s.topShare.toFixed(1) + '%' : 'n/a') +
+        ' · domain ' + (s.homeDomain || 'none declared') + '. Full findings below.'
+      : 'Full findings below.';
+    const cls = { bad: 'danger', warn: 'warn', ok: 'ok' };
+    $('ds-rows').innerHTML = top.slice(0, 4).map(f =>
+      '<div class="t-item ' + cls[f.level] + '"><span class="t-key">' + esc(f.title) +
+      '</span><span class="t-val">' + (f.points > 0 ? '+' : '') + f.points + ' pts</span></div>').join('');
+    $('ds-hash').textContent = issuer.slice(0, 6) + '…' + issuer.slice(-4);
+    $('ds-proof').href = EXPERT[network] + '/asset/' + code + '-' + issuer;
+  }
 
   /* Animated score dial: sweep + count-up, like the demo video. */
   function animateDial(score, circ) {
@@ -279,6 +310,7 @@ if (typeof document !== 'undefined') {
   (function spiralGalaxy() {
     const canvas = $('sphere');
     if (!canvas || !canvas.getContext) return;
+    if (document.getElementById('aegis-particles')) return; // new hero canvas owns particles
     const ctx = canvas.getContext('2d');
     const ARMS = 3, SPIN = 2.6;               // arms + how tightly they wind
     const small = Math.min(window.innerWidth || 800, 800) < 560;
