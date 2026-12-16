@@ -162,7 +162,7 @@ footer strong { color: var(--text); }
 @media (max-width: 560px) {
   body { font-size: 16.5px; }
   .hero { padding: 42px 18px 22px; }
-  #sphere { width: 480px; height: 480px; top: -130px; right: -190px; opacity: .8; }
+  #sphere { width: 480px; height: 480px; top: -60px; right: -80px; opacity: .95; }
   main { padding: 6px 14px 44px; }
   .card, .score { padding: 18px; }
   form { grid-template-columns: 1fr; }
