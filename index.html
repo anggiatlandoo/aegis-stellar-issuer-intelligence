@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stellar Asset Red-Flag Screener</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Stellar Asset Red-Flag Screener</h1>
+  <p class="sub">Paste any Stellar asset code and its issuer account. The screener reads
+  public on-chain data from Horizon and explains — in plain language — what the issuer
+  can still do to holders, how concentrated the supply is, and whether the issuer
+  identifies itself. Every finding links to its on-chain evidence.</p>
+
+  <form id="form">
+    <label>Network
+      <select id="network">
+        <option value="testnet">Testnet</option>
+        <option value="mainnet">Mainnet</option>
+      </select>
+    </label>
+    <label>Asset code
+      <input id="code" required maxlength="12" placeholder="e.g. RISKYDEMO" autocomplete="off">
+    </label>
+    <label>Issuer account (G…)
+      <input id="issuer" required pattern="G[A-Z2-7]{55}" placeholder="G..." autocomplete="off" spellcheck="false">
+    </label>
+    <button type="submit" id="go">Screen this asset</button>
+  </form>
+
+  <div class="demos">
+    <span>Try the built-in testnet demos:</span>
+    <button type="button" data-demo="risky">RISKYDEMO (revocable + clawback)</button>
+    <button type="button" data-demo="safe">SAFEDEMO (immutable)</button>
+  </div>
+
+  <div id="status" role="status"></div>
+  <section id="result" hidden></section>
+
+  <footer>
+    <p><strong>Disclaimer:</strong> This tool surfaces public on-chain facts and simple
+    heuristics. It is not investment advice, not an audit, and not a guarantee of safety.
+    A clean report does not mean an asset is safe; a flagged asset is not proof of fraud.
+    Always verify the issuer through official channels before trusting any asset.</p>
+    <p>Data: Stellar Horizon public API. No keys are requested or stored; the screener is read-only.</p>
+  </footer>
+</main>
+<script src="demo-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
