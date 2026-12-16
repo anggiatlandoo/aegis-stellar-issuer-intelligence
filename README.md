@@ -1,4 +1,6 @@
-# Stellar Asset Red-Flag Screener
+# Aegis — Stellar Issuer Threat Intelligence
+
+*Issuer powers, holder concentration and identity verification for Stellar assets, scored with on-chain evidence.*
 
 Built for **Stellar Hacks: Full Orbit** (DoraHacks, submissions close 29 Dec 2026 20:00 UTC).
 
