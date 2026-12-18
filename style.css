@@ -874,19 +874,43 @@ main th {
   font-size: 0.92rem;
 }
 
-/* Proof Ribbon */
+/* Proof Ribbon: continuous marquee, seamless loop, medium speed */
 .proof-ribbon {
   border-block: 1px solid var(--border);
   background: var(--bg-alt);
   padding-block: 14px;
+  overflow: hidden;
 }
 
 .ribbon-inner {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+}
+
+.ribbon-track {
+  display: flex;
+  width: max-content;
+  animation: ribbon-marquee 30s linear infinite;
+  will-change: transform;
+}
+
+.proof-ribbon:hover .ribbon-track { animation-play-state: paused; }
+
+.ribbon-set {
   display: flex;
   align-items: center;
   gap: 16px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  padding-right: 16px;
+}
+
+@keyframes ribbon-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ribbon-track { animation: none; }
 }
 
 .ribbon-tag {
