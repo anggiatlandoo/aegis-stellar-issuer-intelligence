@@ -208,7 +208,7 @@
 
     <!-- On-Chain Attestation Ribbon -->
     <div class="proof-ribbon" aria-label="Verified Soroban Attestations">
-      <div class="wrap ribbon-inner">
+      <div class="ribbon-inner"><div class="ribbon-track"><div class="ribbon-set">
         <span class="ribbon-tag">ON-CHAIN EVIDENCE</span>
         <div class="ribbon-items">
           <a href="https://stellar.expert/explorer/testnet/tx/10e3d46840bc92da39b2645eb99005a038f627886d3fce76fad242eb07c86a04" target="_blank" rel="noopener" class="r-chip bad">
@@ -224,7 +224,23 @@
             <span>Soroban Registry</span> <code>CBC5YQ…HDEC ↗</code>
           </a>
         </div>
-      </div>
+      </div><div class="ribbon-set" aria-hidden="true">
+        <span class="ribbon-tag">ON-CHAIN EVIDENCE</span>
+        <div class="ribbon-items">
+          <a tabindex="-1" aria-hidden="true" href="https://stellar.expert/explorer/testnet/tx/10e3d46840bc92da39b2645eb99005a038f627886d3fce76fad242eb07c86a04" target="_blank" rel="noopener" class="r-chip bad">
+            <span>RISKYDEMO</span> <strong>97/100 HIGH</strong> <code>10e3d4… ↗</code>
+          </a>
+          <a tabindex="-1" aria-hidden="true" href="https://stellar.expert/explorer/testnet/tx/88bbe101b72d8227540d15587e27ce28d34ef49a1bad462a5472c812ab877f0d" target="_blank" rel="noopener" class="r-chip ok">
+            <span>SAFEDEMO</span> <strong>12/100 LOW</strong> <code>88bbe1… ↗</code>
+          </a>
+          <a tabindex="-1" aria-hidden="true" href="https://stellar.expert/explorer/testnet/tx/769e3f4624851bc28be08cf450227c9eba7aaa78ba30809214278bf67f35c154" target="_blank" rel="noopener" class="r-chip ok">
+            <span>USDC (Mainnet)</span> <strong>15/100 LOW</strong> <code>769e3f… ↗</code>
+          </a>
+          <a tabindex="-1" aria-hidden="true" href="https://stellar.expert/explorer/testnet/contract/CBC5YQ5W5ICJIRJTOXO56XVWI76OQNQMFDFXBVEU6PLIVPVCDKDXHDEC" target="_blank" rel="noopener" class="r-chip neutral">
+            <span>Soroban Registry</span> <code>CBC5YQ…HDEC ↗</code>
+          </a>
+        </div>
+      </div></div></div>
     </div>
 
     <!-- 4-Pillar Key Metrics -->
@@ -642,106 +658,129 @@
         });
       });
 
-      // 4. Smooth Rotating Galaxy Spiral Particle System (inspired by Aegis Logo)
+      // 4. Spiral-galaxy particles (model: spiral-galaxy-gui.webflow.io —
+      // 3 branches, bright dense core, gold inside to teal/blue outside).
+      // Clearly visible, always slowly rotating; gentle scatter on
+      // cursor/scroll up-down. Capped at 3200 points for low-end phones.
       const canvas = document.getElementById('aegis-particles');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       let width = 0, height = 0, dpr = 1;
-      const particles = [];
-      const PARTICLE_COUNT = 260;
-
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const COUNT = 4500, BRANCHES = 3;
+      let phase = 0, scatter = 0, scatterTarget = 0, lastY = null, lastScroll = window.scrollY;
+      const stars = [];
+      for (let i = 0; i < COUNT; i++) {
+        const r = Math.pow(Math.random(), 1.45); // dense core, slightly spread (v9)
+        const branch = (i % BRANCHES) / BRANCHES * Math.PI * 2;
+        const spin = r * 4.2;
+        const rand = () => (Math.random() - 0.5) * Math.pow(Math.random(), 2.2) * 0.95;
+        stars.push({ r, ang: branch + spin, ox: rand(), oy: rand(),
+          size: 0.8 + Math.random() * 2.0, tw: Math.random() * Math.PI * 2 });
+      }
+      const field = [];
+      for (let i = 0; i < 260; i++) field.push({ x: Math.random(), y: Math.random(), s: 0.6 + Math.random() * 1.3, gold: Math.random() < 0.45 });
+      // Scattered sand-grain specks around the arms/edges (v10): fine
+      // gold / blue-white grains drifting slowly outward of the disc.
+      const SAND = 1400, sand = [];
+      for (let i = 0; i < SAND; i++) {
+        const r = 0.22 + Math.pow(Math.random(), 0.8) * 1.05; // biased to arms/edges
+        const branch = (i % BRANCHES) / BRANCHES * Math.PI * 2;
+        sand.push({ r, ang: branch + r * 4.2 + (Math.random() - 0.5) * 1.5,
+          ox: (Math.random() - 0.5) * 0.55, oy: (Math.random() - 0.5) * 0.55,
+          size: 0.35 + Math.random() * 0.75, gold: Math.random() < 0.5,
+          drift: 0.4 + Math.random() * 0.8, tw: Math.random() * Math.PI * 2 });
+      }
       function resize() {
         dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         width = canvas.parentElement.offsetWidth;
         height = canvas.parentElement.offsetHeight;
-        canvas.width = width * dpr;
-        canvas.height = height * dpr;
+        canvas.width = width * dpr; canvas.height = height * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
-
-      function initParticles() {
-        particles.length = 0;
-        const arms = 4;
-        for (let i = 0; i < PARTICLE_COUNT; i++) {
-          const arm = i % arms;
-          const dist = Math.pow(Math.random(), 0.85); // 0..1 normalized radius
-          const baseAngle = (arm / arms) * Math.PI * 2 + dist * 3.4 + (Math.random() - 0.5) * 0.55;
-          particles.push({
-            dist,
-            angle: baseAngle,
-            speed: 0.0012 + (1 - dist) * 0.0016,
-            size: 0.9 + Math.random() * 1.9,
-            alpha: 0.25 + Math.random() * 0.65,
-            isCore: dist < 0.24
-          });
-        }
-      }
-
       resize();
-      initParticles();
+      window.addEventListener('load', resize);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
       window.addEventListener('resize', resize, { passive: true });
-
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
+      window.addEventListener('pointermove', (e) => {
+        if (lastY !== null) scatterTarget = Math.min(1, Math.abs(e.clientY - lastY) / 50);
+        lastY = e.clientY;
+      }, { passive: true });
+      window.addEventListener('scroll', () => {
+        scatterTarget = Math.min(1, Math.abs(window.scrollY - lastScroll) / 100);
+        lastScroll = window.scrollY;
+      }, { passive: true });
+      // gold core (255,190,90) -> orange -> metallic blue/teal edge (77,187,204)
+      function color(r, light) {
+        const c = r < 0.35
+          ? [255 - r / 0.35 * 20, 200 - r / 0.35 * 70, 110 - r / 0.35 * 40]
+          : [235 - (r - 0.35) / 0.65 * 158, 130 + (r - 0.35) / 0.65 * 57, 70 + (r - 0.35) / 0.65 * 134];
+        return light ? c.map(v => Math.round(v * 0.62)) : c.map(Math.round);
+      }
       function render() {
         ctx.clearRect(0, 0, width, height);
-        const isLight = root.getAttribute('data-theme') === 'light';
+        const light = root.getAttribute('data-theme') === 'light';
+        scatter += (scatterTarget - scatter) * 0.06; scatterTarget *= 0.94;
+        if (!reduced) phase += 0.0016; // slow constant rotation
         const cx = width > 900 ? width * 0.72 : width * 0.5;
-        const cy = width > 900 ? height * 0.42 : height * 0.26;
-        const maxR = Math.min(width * 0.46, 390);
-
-        // Soft core aura matching the Aegis galaxy logo
-        const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, maxR * 0.75);
-        if (isLight) {
-          grad.addColorStop(0, 'rgba(217, 119, 6, 0.10)');
-          grad.addColorStop(0.45, 'rgba(37, 99, 235, 0.07)');
-          grad.addColorStop(1, 'rgba(37, 99, 235, 0)');
-        } else {
-          grad.addColorStop(0, 'rgba(245, 196, 105, 0.18)');
-          grad.addColorStop(0.42, 'rgba(56, 189, 248, 0.10)');
-          grad.addColorStop(1, 'rgba(6, 9, 19, 0)');
-        }
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(cx, cy, maxR * 0.75, 0, Math.PI * 2);
-        ctx.fill();
-
-        for (let i = 0; i < particles.length; i++) {
-          const p = particles[i];
-          if (!reduced) p.angle += p.speed;
-          const r = 18 + p.dist * maxR;
-          const x = cx + Math.cos(p.angle) * r;
-          const y = cy + Math.sin(p.angle) * r * 0.78; // subtle orbital tilt
-
+        // Anchor to the visible top of the hero: on phones the hero is very
+        // tall (stacked layout), so a %-of-height center falls below the fold.
+        const cy = width > 900 ? Math.min(height * 0.46, 430) : 330;
+        const R = width > 900 ? Math.min(width, height) * 0.62 : width * 0.78;
+        const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, R * 1.15);
+        grad.addColorStop(0, light ? 'rgba(217,140,30,0.13)' : 'rgba(255,180,80,0.26)'); // core glow dimmed ~38% (v9)
+        grad.addColorStop(0.45, light ? 'rgba(30,110,180,0.10)' : 'rgba(56,150,248,0.14)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, width, height);
+        if (!light) ctx.globalCompositeOperation = 'lighter';
+        // faint starfield over the whole hero so lower sections stay lit
+        for (let i = 0; i < field.length; i++) {
+          const f = field[i];
           ctx.beginPath();
-          ctx.arc(x, y, p.size, 0, Math.PI * 2);
-          if (isLight) {
-            ctx.fillStyle = p.isCore
-              ? `rgba(180, 83, 9, ${p.alpha * 0.45})`
-              : `rgba(29, 78, 216, ${p.alpha * 0.35})`;
-          } else {
-            ctx.fillStyle = p.isCore
-              ? `rgba(245, 196, 105, ${p.alpha})`
-              : `rgba(56, 189, 248, ${p.alpha * 0.85})`;
-          }
+          ctx.arc(f.x * width, f.y * height, f.s, 0, Math.PI * 2);
+          ctx.fillStyle = f.gold
+            ? `rgba(255,196,105,${light ? 0.35 : 0.5})`
+            : `rgba(125,211,252,${light ? 0.3 : 0.45})`;
           ctx.fill();
         }
-
+        for (const st of stars) {
+          const spread = 1 + scatter * 0.35;
+          const a = st.ang + phase;
+          const rad = st.r * R * spread;
+          const x = cx + Math.cos(a) * rad + st.ox * R * (0.25 + scatter * 0.5);
+          const y = cy + Math.sin(a) * rad * 0.62 + st.oy * R * 0.35; // tilted disc
+          const tw = 0.8 + 0.2 * Math.sin(phase * 40 + st.tw);
+          const coreDim = 0.62 + 0.38 * Math.min(1, st.r / 0.35); // core -38%, arms unchanged (v9)
+          const alpha = (light ? 0.6 : 0.98) * (1 - st.r * 0.45) * tw * coreDim;
+          const c = color(st.r, light);
+          ctx.beginPath();
+          ctx.arc(x, y, st.size * (1.15 - st.r * 0.5), 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${alpha})`;
+          ctx.fill();
+        }
+        // sand grains: tiny, dimmer than stars, slow drift + twinkle
+        for (const g of sand) {
+          const a = g.ang + phase * g.drift;
+          const rad = g.r * R * (1 + scatter * 0.45);
+          const x = cx + Math.cos(a) * rad + (g.ox + Math.sin(phase * 6 + g.tw) * 0.02) * R;
+          const y = cy + Math.sin(a) * rad * 0.62 + (g.oy + Math.cos(phase * 5 + g.tw) * 0.02) * R * 0.7;
+          const tw = 0.65 + 0.35 * Math.sin(phase * 30 + g.tw);
+          const alpha = (light ? 0.38 : 0.62) * tw * Math.max(0.25, 1 - Math.max(0, g.r - 0.8) * 0.9);
+          ctx.beginPath();
+          ctx.arc(x, y, g.size, 0, Math.PI * 2);
+          ctx.fillStyle = g.gold
+            ? `rgba(${light ? '176,116,28' : '255,205,120'},${alpha})`
+            : `rgba(${light ? '38,105,168' : '190,226,255'},${alpha})`;
+          ctx.fill();
+        }
+        ctx.globalCompositeOperation = 'source-over';
       }
-
-      // Pause when tab hidden or hero off-screen: zero cost while reading
-      // below. No pointer/touch/scroll input ever moves the particles.
       let rafId = null;
       function frame() { rafId = null; render(); if (!reduced) rafId = requestAnimationFrame(frame); }
       function startLoop() { if (!reduced && rafId === null && !document.hidden) rafId = requestAnimationFrame(frame); }
       function stopLoop() { if (rafId !== null) cancelAnimationFrame(rafId); rafId = null; }
       document.addEventListener('visibilitychange', () => (document.hidden ? stopLoop() : startLoop()));
-      if ('IntersectionObserver' in window) {
-        new IntersectionObserver((es) => (es[0].isIntersecting ? startLoop() : stopLoop()))
-          .observe(canvas.parentElement);
-      }
-      render(); // single still frame (also the reduced-motion path)
-      startLoop();
+      render(); startLoop();
     })();
   </script>
 </body>
