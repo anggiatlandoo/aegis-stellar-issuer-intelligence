@@ -24,7 +24,7 @@
   <!-- Navbar -->
   <header class="navbar">
     <div class="nav-inner">
-      <a href="#" class="brand">
+      <a href="#screener" class="brand">
         <div class="brand-logo" aria-hidden="true">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
             <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.5 12 23C16.6 21.5 20 16.8 20 11.5V5.5L12 2Z" fill="url(#shieldGrad)" stroke="#38BDF8" stroke-width="1.2"/>
@@ -89,8 +89,8 @@
         <div class="card-label">ISSUER THREAT SCREENER</div>
         <form class="screener-form" id="form">
           <div class="field-group">
-            <label>Network</label>
-            <div class="network-toggle">
+            <label id="network-label">Network</label>
+            <div class="network-toggle" role="group" aria-labelledby="network-label">
               <button type="button" class="net-btn active" data-net="testnet">Testnet</button>
               <button type="button" class="net-btn" data-net="mainnet">Mainnet</button>
             </div>

@@ -137,8 +137,8 @@ function analyze(data, tomlStatus) {
       'The issuer account does not declare a home domain, so there is no official website binding this asset to a real organization. ' +
       `Evidence: ${acctLink}`);
   } else if (tomlStatus === 'ok') {
-    add('ok', -5, `Issuer domain verified: ${domain}`,
-      `The issuer declares ${domain} and https://${domain}/.well-known/stellar.toml is reachable, which is how legitimate issuers identify themselves.`);
+    add('ok', -5, `Issuer domain reachable: ${domain}`,
+      `The issuer declares ${domain} and https://${domain}/.well-known/stellar.toml is reachable (contents not verified), which is how legitimate issuers identify themselves.`);
   } else if (tomlStatus === 'missing') {
     add('warn', 10, `Declared domain has no stellar.toml: ${domain}`,
       `The issuer claims ${domain} but https://${domain}/.well-known/stellar.toml could not be fetched, so the claim is unproven.`);

@@ -8,7 +8,7 @@ Built for **Stellar Hacks: Full Orbit** (DoraHacks, submissions close 29 Dec 202
 
 ## Demo
 
-![Aegis demo preview](demo.gif)
+![Aegis scores panel](panels/panel-1-scores.gif)
 
 ▶ [Watch the 103-second narrated demo video](https://aegisxlm.pages.dev/demo.mp4) — RISKYDEMO (97/100 HIGH),
 SAFEDEMO (12/100 LOW) and mainnet USDC (15/100 LOW), screened live from Horizon data.
@@ -74,17 +74,21 @@ Verify any hash at `https://stellar.expert/explorer/testnet/tx/<hash>`.
 
 As a mainnet sanity check, Circle's USDC
 (`USDC` / `GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN`) scores
-**15 / 100 (LOW)**: revocable flag noted, offset by 2.65M trustlines and a verified
-`circle.com` stellar.toml.
+**15 / 100 (LOW)**: revocable flag (+20) offset by a reachable `circle.com`
+stellar.toml (−5; contents not verified). Its ~2.65M trustlines at test time
+add 0 points — context only.
 
 ## Architecture
 
 ```
-index.html      UI shell (English)
-style.css       styling, light/dark aware
-app.js          Horizon fetching + pure analyze() scoring + DOM rendering
-demo-data.js    demo asset code/issuer pairs for the one-click buttons
-demo.json       full demo record: issuers, distributors, holders, tx hashes
+index.html          UI shell (English), golden-globe hero, ON-CHAIN EVIDENCE strip
+style.css           styling, light/dark aware
+app.js              Horizon fetching + pure analyze() scoring + DOM rendering
+demo-data.js        demo asset code/issuer pairs for the one-click buttons
+demo.json           full demo record: issuers, distributors, holders, tx hashes
+1000130008.jpg      rotating golden globe hero artwork
+panels/             animated GIF panels (scores / how it works / attestation)
+demo.mp4            103-second narrated demo video (full-frame 16:9)
 scripts/
   create-demo-assets.js   recreates fresh testnet demo assets via Friendbot
   test-screener.js        runs the scorer in Node against demo + mainnet USDC
@@ -95,7 +99,7 @@ browser runs can be tested headlessly:
 
 ```bash
 npm install
-node scripts/test-screener.js
+npm test   # node scripts/test-screener.js
 ```
 
 Horizon endpoints used: `/assets`, `/accounts/{issuer}`, `/accounts?asset=CODE:ISSUER`,
