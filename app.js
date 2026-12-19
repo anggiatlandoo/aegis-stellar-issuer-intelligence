@@ -199,6 +199,8 @@ if (typeof document !== 'undefined') {
       const d = window.DEMO_ASSETS && window.DEMO_ASSETS[btn.dataset.demo];
       if (!d) return;
       $('network').value = d.network || 'testnet';
+      document.querySelectorAll('.net-btn').forEach(b =>
+        b.classList.toggle('active', b.dataset.net === $('network').value));
       $('code').value = d.code;
       $('issuer').value = d.issuer;
       $('form').requestSubmit();

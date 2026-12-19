@@ -217,34 +217,34 @@
     <h2>Four vectors every holder should inspect.</h2>
     <div class="cards-grid">
       <article class="info-card"><h3>01 · Clawback &amp; Freeze Powers</h3><p>Detects <code>AUTH_CLAWBACK_ENABLED</code>, <code>AUTH_REVOCABLE</code>, and unlocked flags lacking <code>AUTH_IMMUTABLE</code>.</p></article>
-      <article class="info-card"><h3>02 · Holder Concentration</h3><p>Total supply, trustline count, and top-1 / top-5 holder share across holders.</p></article>
-      <article class="info-card"><h3>03 · Issuer Identity</h3><p>Home domain plus live <code>stellar.toml</code> reachability verification.</p></article>
+      <article class="info-card"><h3>02 · Holder Concentration</h3><p>Total supply, trustline count, and top-1 / top-5 holder share — sampled from up to 200 unsorted Horizon holders when there are more.</p></article>
+      <article class="info-card"><h3>03 · Issuer Identity</h3><p>Home domain plus a live check that <code>stellar.toml</code> is reachable (contents are not verified).</p></article>
       <article class="info-card"><h3>04 · Ledger Activity</h3><p>Issuer recency and idle window from recent ledger transactions.</p></article>
     </div>
   </section>
 
   <section class="wrap section" id="how-it-works">
     <span class="sec-kicker">ARCHITECTURE</span>
-    <h2>From Horizon RPC to verifiable proof.</h2>
+    <h2>From Horizon API to anchored proof.</h2>
     <div class="cards-grid three">
       <article class="info-card"><h3>Step 01 · Query Horizon</h3><p>Public <code>/assets</code> and <code>/accounts/{issuer}</code> data — no API keys, no wallet prompts.</p></article>
       <article class="info-card"><h3>Step 02 · Deterministic Score</h3><p>Flags, concentration, and domain checks become a transparent 0–100 risk score.</p></article>
-      <article class="info-card"><h3>Step 03 · Anchor on Soroban</h3><p>Results can be recorded in the Rust attestation registry on Stellar testnet.</p></article>
+      <article class="info-card"><h3>Step 03 · Anchor on Soroban</h3><p>Results can be recorded in the Rust attestation registry on Stellar testnet by calling the contract (e.g. via CLI) — this website itself is read-only and has no record button.</p></article>
     </div>
   </section>
 
   <section class="wrap section" id="live-proof">
     <span class="sec-kicker">TEST REPORT · LIVE PROOF</span>
-    <h2>Test results, verified on-chain.</h2>
+    <h2>Test results, anchored on-chain.</h2>
     <div class="report-table-wrap"><table class="report-table">
       <thead><tr><th>Asset</th><th>Network</th><th>Score</th><th>Finding</th><th>Evidence</th></tr></thead>
       <tbody>
         <tr><td><strong>RISKYDEMO</strong></td><td>Testnet</td><td class="txt-danger">97/100 HIGH</td><td>Revocable + clawback, ~100% in 1 account, no home domain</td><td><a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/10e3d46840bc92da39b2645eb99005a038f627886d3fce76fad242eb07c86a04">Attestation tx ↗</a></td></tr>
-        <tr><td><strong>SAFEDEMO</strong></td><td>Testnet</td><td class="txt-ok">12/100 LOW</td><td>AUTH_IMMUTABLE locked, distributed holders</td><td><a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/88bbe101b72d8227540d15587e27ce28d34ef49a1bad462a5472c812ab877f0d">Attestation tx ↗</a></td></tr>
-        <tr><td><strong>USDC</strong></td><td>Mainnet</td><td class="txt-ok">15/100 LOW</td><td>Revocable for compliance, 2.65M+ trustlines, verified circle.com stellar.toml</td><td><a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/769e3f4624851bc28be08cf450227c9eba7aaa78ba30809214278bf67f35c154">Attestation tx ↗</a></td></tr>
+        <tr><td><strong>SAFEDEMO</strong></td><td>Testnet</td><td class="txt-ok">12/100 LOW</td><td>AUTH_IMMUTABLE locked (−15), but few holders (+15) and no home domain (+12) = 12</td><td><a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/88bbe101b72d8227540d15587e27ce28d34ef49a1bad462a5472c812ab877f0d">Attestation tx ↗</a></td></tr>
+        <tr><td><strong>USDC</strong></td><td>Mainnet</td><td class="txt-ok">15/100 LOW</td><td>AUTH_REVOCABLE set (+20), ~2.65M trustlines at test time, reachable circle.com stellar.toml (−5) = 15; attestation recorded in the testnet registry for this mainnet asset</td><td><a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/769e3f4624851bc28be08cf450227c9eba7aaa78ba30809214278bf67f35c154">Attestation tx ↗</a></td></tr>
       </tbody>
     </table></div>
-    <p class="section-note">Soroban registry: <a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/contract/CBC5YQ5W5ICJIRJTOXO56XVWI76OQNQMFDFXBVEU6PLIVPVCDKDXHDEC"><code>CBC5YQ5W5ICJIRJTOXO56XVWI76OQNQMFDFXBVEU6PLIVPVCDKDXHDEC</code> ↗</a> · 4/4 contract tests pass.</p>
+    <p class="section-note">Attestations prove who claimed which score and when — not that the score is true. Soroban registry (testnet): <a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/contract/CBC5YQ5W5ICJIRJTOXO56XVWI76OQNQMFDFXBVEU6PLIVPVCDKDXHDEC"><code>CBC5YQ5W5ICJIRJTOXO56XVWI76OQNQMFDFXBVEU6PLIVPVCDKDXHDEC</code> ↗</a> · 4/4 contract tests pass.</p>
   </section>
 
   <section class="wrap section" id="soroban">
@@ -269,7 +269,7 @@
     <span class="sec-kicker">QUESTIONS &amp; METHODOLOGY</span>
     <h2>Transparent scoring, plain answers.</h2>
     <details open><summary>Does Aegis require connecting a Stellar wallet?</summary><p>No. Aegis is strictly read-only and fetches public Horizon records in your browser.</p></details>
-    <details><summary>Why does mainnet USDC score 15/100 instead of 0?</summary><p>Circle keeps AUTH_REVOCABLE for compliance; millions of trustlines and a verified stellar.toml offset the flag points.</p></details>
+    <details><summary>Why does mainnet USDC score 15/100 instead of 0?</summary><p>AUTH_REVOCABLE adds +20 points and a reachable stellar.toml subtracts 5, giving 15. The ~2.65M trustlines (at test time) add 0 points — they are context, not part of the score.</p></details>
     <details><summary>Is a low score a guarantee of safety?</summary><p>No — on-chain facts and heuristics, not financial advice or a formal audit.</p></details>
   </section>
 
@@ -277,7 +277,7 @@
     <div class="wrap footer-grid">
       <div class="footer-brand">
         <div class="brand"><span class="brand-name">AEGIS</span></div>
-        <p>Issuer powers, holder concentration, and domain verification for Stellar assets—scored with public on-chain evidence.</p>
+        <p>Issuer powers, holder concentration, and domain reachability checks for Stellar assets—scored with public on-chain evidence.</p>
       </div>
       <div>
         <h4>Product</h4>
