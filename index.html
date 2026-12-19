@@ -54,13 +54,10 @@
       </nav>
 
       <div class="nav-actions">
-        <div class="api-badge">
-          <span class="dot"></span>
-          <span>Horizon API</span>
-        </div>
         <button id="theme-toggle" class="theme-switch" aria-label="Toggle Dark/Light Mode">
-          <span class="icon-sun">☀</span>
-          <span class="switch-knob"></span>
+          <span class="icon-sun" aria-hidden="true">☀</span>
+          <span class="switch-knob" aria-hidden="true"></span>
+          <span class="icon-moon" aria-hidden="true">☾</span>
         </button>
         <a href="https://github.com/anggiatlandoo/aegis-stellar-issuer-intelligence" target="_blank" rel="noopener" class="github-btn">
           GitHub ↗
@@ -176,6 +173,42 @@
   </main>
 
 
+    <div class="proof-ribbon" aria-label="Verified Soroban Attestations">
+      <div class="ribbon-inner"><div class="ribbon-track"><div class="ribbon-set">
+        <span class="ribbon-tag">ON-CHAIN EVIDENCE</span>
+        <div class="ribbon-items">
+          <a href="https://stellar.expert/explorer/testnet/tx/10e3d46840bc92da39b2645eb99005a038f627886d3fce76fad242eb07c86a04" target="_blank" rel="noopener" class="r-chip bad">
+            <span>RISKYDEMO</span> <strong>97/100 HIGH</strong> <code>10e3d4… ↗</code>
+          </a>
+          <a href="https://stellar.expert/explorer/testnet/tx/88bbe101b72d8227540d15587e27ce28d34ef49a1bad462a5472c812ab877f0d" target="_blank" rel="noopener" class="r-chip ok">
+            <span>SAFEDEMO</span> <strong>12/100 LOW</strong> <code>88bbe1… ↗</code>
+          </a>
+          <a href="https://stellar.expert/explorer/testnet/tx/769e3f4624851bc28be08cf450227c9eba7aaa78ba30809214278bf67f35c154" target="_blank" rel="noopener" class="r-chip ok">
+            <span>USDC (Mainnet)</span> <strong>15/100 LOW</strong> <code>769e3f… ↗</code>
+          </a>
+          <a href="https://stellar.expert/explorer/testnet/contract/CBC5YQ5W5ICJIRJTOXO56XVWI76OQNQMFDFXBVEU6PLIVPVCDKDXHDEC" target="_blank" rel="noopener" class="r-chip neutral">
+            <span>Soroban Registry</span> <code>CBC5YQ…HDEC ↗</code>
+          </a>
+        </div>
+      </div><div class="ribbon-set" aria-hidden="true">
+        <span class="ribbon-tag">ON-CHAIN EVIDENCE</span>
+        <div class="ribbon-items">
+          <a tabindex="-1" aria-hidden="true" href="https://stellar.expert/explorer/testnet/tx/10e3d46840bc92da39b2645eb99005a038f627886d3fce76fad242eb07c86a04" target="_blank" rel="noopener" class="r-chip bad">
+            <span>RISKYDEMO</span> <strong>97/100 HIGH</strong> <code>10e3d4… ↗</code>
+          </a>
+          <a tabindex="-1" aria-hidden="true" href="https://stellar.expert/explorer/testnet/tx/88bbe101b72d8227540d15587e27ce28d34ef49a1bad462a5472c812ab877f0d" target="_blank" rel="noopener" class="r-chip ok">
+            <span>SAFEDEMO</span> <strong>12/100 LOW</strong> <code>88bbe1… ↗</code>
+          </a>
+          <a tabindex="-1" aria-hidden="true" href="https://stellar.expert/explorer/testnet/tx/769e3f4624851bc28be08cf450227c9eba7aaa78ba30809214278bf67f35c154" target="_blank" rel="noopener" class="r-chip ok">
+            <span>USDC (Mainnet)</span> <strong>15/100 LOW</strong> <code>769e3f… ↗</code>
+          </a>
+          <a tabindex="-1" aria-hidden="true" href="https://stellar.expert/explorer/testnet/contract/CBC5YQ5W5ICJIRJTOXO56XVWI76OQNQMFDFXBVEU6PLIVPVCDKDXHDEC" target="_blank" rel="noopener" class="r-chip neutral">
+            <span>Soroban Registry</span> <code>CBC5YQ…HDEC ↗</code>
+          </a>
+        </div>
+      </div></div></div>
+    </div>
+
   <div id="status" role="status" class="wrap status-line"></div>
   <section id="result" hidden aria-live="polite" class="wrap result-panel"></section>
 
@@ -223,6 +256,15 @@
     <p class="section-note">Full frame, never cropped. Also on <a target="_blank" rel="noopener" href="https://youtu.be/ak75kQvdsGE">YouTube ↗</a>.</p>
   </section>
 
+  <section class="wrap section" id="panels">
+    <h2>How Aegis Works — In Motion</h2>
+    <div class="panel-grid">
+      <figure><img src="panels/panel-1-scores.gif" alt="Aegis risk scores: RISKYDEMO 97, SAFEDEMO 12, USDC 15" loading="lazy" width="640" height="360" /><figcaption>Scores first: 97 / 12 / 15</figcaption></figure>
+      <figure><img src="panels/panel-2-how.gif" alt="How Aegis screens a Stellar issuer" loading="lazy" width="640" height="360" /><figcaption>How screening works</figcaption></figure>
+      <figure><img src="panels/panel-3-attestation.gif" alt="Soroban attestation registry proof" loading="lazy" width="640" height="360" /><figcaption>Anchored on-chain</figcaption></figure>
+    </div>
+  </section>
+
   <section class="wrap section" id="faq">
     <span class="sec-kicker">QUESTIONS &amp; METHODOLOGY</span>
     <h2>Transparent scoring, plain answers.</h2>
@@ -231,9 +273,45 @@
     <details><summary>Is a low score a guarantee of safety?</summary><p>No — on-chain facts and heuristics, not financial advice or a formal audit.</p></details>
   </section>
 
-  <footer class="wrap site-footer">
-    <p><strong>AEGIS</strong> · Stellar Issuer Threat Intelligence — read-only, no wallet connection.</p>
-    <p><a href="#screener">Screener</a> · <a href="#live-proof">Test Report</a> · <a target="_blank" rel="noopener" href="https://github.com/anggiatlandoo/aegis-stellar-issuer-intelligence">GitHub ↗</a></p>
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <div class="brand"><span class="brand-name">AEGIS</span></div>
+        <p>Issuer powers, holder concentration, and domain verification for Stellar assets—scored with public on-chain evidence.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <ul>
+          <li><a href="#screener">Asset Screener</a></li>
+          <li><a href="#threat-vectors">Threat Vectors</a></li>
+          <li><a href="#live-proof">Test Report</a></li>
+          <li><a href="#faq">Methodology &amp; FAQ</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>On-Chain Records</h4>
+        <ul>
+          <li><a href="https://stellar.expert/explorer/testnet/contract/CBC5YQ5W5ICJIRJTOXO56XVWI76OQNQMFDFXBVEU6PLIVPVCDKDXHDEC" target="_blank" rel="noopener">Soroban Registry</a></li>
+          <li><a href="https://stellar.expert/explorer/testnet/tx/10e3d46840bc92da39b2645eb99005a038f627886d3fce76fad242eb07c86a04" target="_blank" rel="noopener">RISKYDEMO Proof</a></li>
+          <li><a href="https://stellar.expert/explorer/testnet/tx/88bbe101b72d8227540d15587e27ce28d34ef49a1bad462a5472c812ab877f0d" target="_blank" rel="noopener">SAFEDEMO Proof</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Open Source</h4>
+        <ul>
+          <li><a href="https://github.com/anggiatlandoo/aegis-stellar-issuer-intelligence" target="_blank" rel="noopener">GitHub Repository</a></li>
+          <li><a href="https://github.com/anggiatlandoo/aegis-stellar-issuer-intelligence/blob/main/README.md" target="_blank" rel="noopener">README &amp; Architecture</a></li>
+          <li><span>MIT License · Stellar Hacks</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="wrap footer-bottom">
+      <p><strong>Disclaimer:</strong> This tool surfaces public on-chain facts and simple heuristics. It is not investment advice, not an audit, and not a guarantee of safety. Always verify the issuer through official channels before trusting any asset.</p>
+      <div class="footer-meta">
+        <span>Data: Stellar Horizon Public API · Read-Only</span>
+        <span>Built for Stellar Hacks: Full Orbit</span>
+      </div>
+    </div>
   </footer>
 
   <script src="demo-data.js"></script>
